@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <com.example.tapclock.MistBackgroundView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="76dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="22dp"
+                android:layout_marginTop="34dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_cloud_mini" />
+
+                <TextView
+                    style="@style/LargeTitle"
+                    android:text="更漏" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Subtitle"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="24dp"
+                android:layout_marginTop="4dp"
+                android:text="云边听漏 · 到点轻落" />
+
+            <LinearLayout style="@style/SectionTagRow">
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_cloud_mini" />
+                <TextView
+                    style="@style/SectionHeader"
+                    android:text="仙缘准备" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <LinearLayout
+                    android:id="@+id/rowOverlay"
+                    style="@style/Row">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="悬浮窗" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvOverlayStatus"
+                        style="@style/RowValue"
+                        android:text="检查中" />
+                    <TextView style="@style/Chevron" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    android:id="@+id/rowA11y"
+                    style="@style/Row">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="无障碍服务" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvA11yStatus"
+                        style="@style/RowValue"
+                        android:text="检查中" />
+                    <TextView style="@style/Chevron" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    android:id="@+id/rowBattery"
+                    style="@style/Row">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="后台运行" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvBatteryStatus"
+                        style="@style/RowValue"
+                        android:text="检查中" />
+                    <TextView style="@style/Chevron" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <LinearLayout style="@style/SectionTagRow">
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_spring_mini" />
+                <TextView
+                    style="@style/SectionHeader"
+                    android:text="观时定刻" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <LinearLayout
+                    android:id="@+id/rowTime"
+                    style="@style/Row">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="目标时间" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvTarget"
+                        style="@style/RowValue"
+                        android:text="12:00:00" />
+                    <TextView style="@style/Chevron" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="综合延时" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <EditText
+                        android:id="@+id/etDelay"
+                        style="@style/PillInput"
+                        android:hint="100" />
+                    <TextView
+                        style="@style/UnitText"
+                        android:text="ms" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    android:id="@+id/rowAction"
+                    style="@style/Row">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="动作类型" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvAction"
+                        style="@style/RowValue"
+                        android:text="点击" />
+                    <TextView style="@style/Chevron" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowSwipe"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <View style="@style/Separator" />
+
+                    <LinearLayout
+                        style="@style/Row"
+                        android:clickable="false"
+                        android:focusable="false">
+                        <TextView
+                            style="@style/RowLabel"
+                            android:text="滑动距离" />
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+                        <EditText
+                            android:id="@+id/etSwipeDist"
+                            style="@style/PillInput"
+                            android:hint="300" />
+                        <TextView
+                            style="@style/UnitText"
+                            android:text="px" />
+                    </LinearLayout>
+
+                    <View style="@style/Separator" />
+
+                    <LinearLayout
+                        style="@style/Row"
+                        android:clickable="false"
+                        android:focusable="false">
+                        <TextView
+                            style="@style/RowLabel"
+                            android:text="滑动时长" />
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+                        <EditText
+                            android:id="@+id/etSwipeMs"
+                            style="@style/PillInput"
+                            android:hint="200" />
+                        <TextView
+                            style="@style/UnitText"
+                            android:text="ms" />
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="落点坐标" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvCoord"
+                        style="@style/RowValue"
+                        android:text="未拾取" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnStart"
+                style="@style/PrimaryButton"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginTop="24dp"
+                android:text="开启更漏" />
+
+            <Button
+                android:id="@+id/btnStop"
+                style="@style/SecondaryButton"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:text="收起云窗" />
+
+            <TextView
+                style="@style/Note"
+                android:text="· 先开启悬浮窗、无障碍与后台运行；Flyme 需在「手机管家」允许自启。\n· 选好目标时刻、延时与动作，点「开启更漏」唤出悬浮云窗。\n· 切到目标页面，点云窗「拾取」轻点位置即自动倒数；点云窗空白处可随时改时间与延时。\n· 到点前保持亮屏即可。" />
+
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

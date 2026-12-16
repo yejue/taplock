@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <com.example.tapclock.MistBackgroundView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingBottom="60dp">
+
+            <ImageView
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_marginTop="96dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_cloud_mini" />
+
+            <TextView
+                style="@style/LargeTitle"
+                android:layout_marginTop="8dp"
+                android:text="更漏" />
+
+            <TextView
+                style="@style/Subtitle"
+                android:layout_marginTop="8dp"
+                android:text="云深处 · 轻叩玄契" />
+
+            <LinearLayout
+                style="@style/SectionTagRow"
+                android:layout_marginStart="0dp"
+                android:layout_marginTop="42dp">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_spring_mini" />
+                <TextView
+                    style="@style/SectionHeader"
+                    android:text="玄 契" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/Card"
+                android:layout_marginTop="2dp">
+
+                <EditText
+                    android:id="@+id/etCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="14dp"
+                    android:background="@drawable/bg_pill"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:imeOptions="actionDone"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:padding="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/ios_label"
+                    android:textSize="16sp" />
+
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnActivate"
+                style="@style/PrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginTop="24dp"
+                android:text="推云入山" />
+
+            <TextView
+                android:id="@+id/tvStatus"
+                style="@style/Note"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="30dp"
+                android:layout_marginEnd="30dp"
+                android:gravity="center"
+                android:text="" />
+
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

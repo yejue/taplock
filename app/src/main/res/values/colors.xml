@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Q 感青白青岚配色：清亮、柔和、仙泉云气 -->
+    <color name="ios_bg">#E6F4F8</color>
+    <color name="ios_card">#E0FFFFFF</color>
+    <color name="ios_label">#1D3B49</color>
+    <color name="ios_secondary">#587E8F</color>
+    <color name="ios_tertiary">#3B768A</color>
+    <color name="ios_separator">#CFE4EC</color>
+    <color name="ios_chevron">#8CB5C4</color>
+    <color name="ios_blue">#358296</color>
+    <color name="ios_green">#49B5AC</color>
+    <color name="ios_red">#C6686B</color>
+    <color name="ic_launcher_background">#CBEBF0</color>
+</resources>

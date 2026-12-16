@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">更漏</string>
+    <string name="accessibility_desc">更漏需要开启无障碍服务，方可在指定时刻向屏幕注入点击或滑动手势。请开启后返回应用。</string>
+</resources>
