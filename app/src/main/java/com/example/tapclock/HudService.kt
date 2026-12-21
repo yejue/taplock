@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.Canvas
 import android.graphics.Color
@@ -14,10 +15,12 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
@@ -34,6 +37,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.NumberPicker
 import android.widget.TextView
+import android.widget.Toast
 import java.time.LocalTime
 import java.util.Locale
 import kotlin.math.abs
@@ -61,6 +65,7 @@ class HudService : Service() {
 
     private lateinit var wm: WindowManager
     private lateinit var prefs: Prefs
+    private lateinit var clockSync: ClockSync
     private val main = Handler(Looper.getMainLooper())
 
     private var hud: LinearLayout? = null
@@ -72,6 +77,17 @@ class HudService : Service() {
     private var markerView: MarkerView? = null
     private var pickerView: View? = null
     private var timeEditor: View? = null
+    private var verdictRow: View? = null
+
+    private data class TestAttempt(
+        val target: String,
+        val delayMs: Long,
+        val actualTimeMs: Long,
+        val tempC: Float?
+    )
+
+    @Volatile
+    private var pendingAttempt: TestAttempt? = null
 
     @Volatile
     private var fireAt = 0L
@@ -104,6 +120,7 @@ class HudService : Service() {
         super.onCreate()
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         prefs = Prefs(this)
+        clockSync = ClockSync(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -177,6 +194,22 @@ class HudService : Service() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
+    private fun openMainApp() {
+        try {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                )
+            }
+            startActivity(intent)
+            AppLog.log(this, "HUD", "open main app")
+        } catch (e: Exception) {
+            Toast.makeText(this, "无法打开更漏：${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun showHud() {
         val existing = hud
         if (existing != null) {
@@ -214,11 +247,21 @@ class HudService : Service() {
                 stopSelf()
             }
         }
+        val openApp = TextView(this).apply {
+            text = "↩"
+            contentDescription = "返回更漏"
+            setTextColor(0xCCEBEBF5.toInt())
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(4), dp(6), dp(4))
+            setOnClickListener { openMainApp() }
+        }
         val topRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         topRow.addView(clock, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        topRow.addView(openApp, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         topRow.addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
         val status = TextView(this).apply {
@@ -257,11 +300,28 @@ class HudService : Service() {
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5) }
         )
 
+        val verdict = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+        }
+        val okBtn = hudButton("√", true) { markTestResult(true) }
+        val failBtn = hudButton("x", false) { markTestResult(false) }
+        verdict.addView(
+            okBtn,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) }
+        )
+        verdict.addView(
+            failBtn,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5) }
+        )
+        verdictRow = verdict
+
         card.addView(topRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         card.addView(status, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(1) })
         card.addView(info, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         card.addView(target, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         card.addView(buttons, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+        card.addView(verdict, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
 
         val lp = WindowManager.LayoutParams(
             dp(HUD_WIDTH_DP),
@@ -401,14 +461,16 @@ class HudService : Service() {
     }
 
     private fun updateHud() {
-        val now = System.currentTimeMillis()
-        clockView?.text = TimeUtils.text(now)
+        val now = clockSync.nowUtcMs()
+        clockView?.text = ClockSync.formatTime(now)
         statusView?.let {
             it.text = "● $statusLine"
             it.setTextColor(statusColor())
         }
         infoView?.text = buildInfo()
         targetView?.text = buildTarget(now)
+        if (!prefs.testMode) pendingAttempt = null
+        verdictRow?.visibility = if (prefs.testMode && pendingAttempt != null) View.VISIBLE else View.GONE
         updateActionButton()
         markerView?.invalidate()
     }
@@ -761,7 +823,10 @@ class HudService : Service() {
         }
 
         pendingStart = false
-        fireAt = TimeUtils.nextOccurrence(target).toInstant().toEpochMilli() - prefs.delayMs
+        pendingAttempt = null
+        fireAt = clockSync.nextOccurrenceUtcMs(target) - prefs.delayMs
+        AppLog.log(this, "SCHEDULE", "target=${prefs.target} delay=${prefs.delayMs} fireAt=${ClockSync.formatTime(fireAt)}")
+        val deadlineNanos = clockSync.elapsedNanosForUtc(fireAt)
         generation += 1
         val gen = generation
         running = true
@@ -771,7 +836,7 @@ class HudService : Service() {
         main.post(ticker)
         markerView?.invalidate()
 
-        val runnable = Runnable { runScheduler(gen) }
+        val runnable = Runnable { runScheduler(gen, deadlineNanos) }
         val thread = Thread(runnable, "tapclock-scheduler")
         thread.priority = Thread.MAX_PRIORITY
         worker = thread
@@ -787,11 +852,11 @@ class HudService : Service() {
 
     /**
      * 先粗睡，最后 40ms 自旋等待，尽量减少唤醒误差。
+     * deadlineNanos 基于单调时钟，不受系统时钟跳变影响。
      */
-    private fun runScheduler(gen: Int) {
-        val deadlineNanos = System.nanoTime() + (fireAt - System.currentTimeMillis()) * 1_000_000L
+    private fun runScheduler(gen: Int, deadlineNanos: Long) {
         while (running && gen == generation) {
-            val remain = deadlineNanos - System.nanoTime()
+            val remain = deadlineNanos - SystemClock.elapsedRealtimeNanos()
             if (remain <= 0L) break
             if (remain > 40_000_000L) {
                 val sleepMs = (remain / 1_000_000L) - 25L
@@ -825,6 +890,12 @@ class HudService : Service() {
         // 触发瞬间让卡片不拦截触摸，避免恰好点在卡片上被吃掉
         setHudTouchable(false)
 
+        val testMode = prefs.testMode
+        val attemptTarget = prefs.target
+        val attemptDelay = prefs.delayMs
+        val attemptTemp = if (testMode) batteryTempC() else null
+        val execUtcMs = clockSync.nowUtcMs()
+
         val action = prefs.action
         val ok: Boolean
         if (action == ActionType.TAP) {
@@ -852,14 +923,49 @@ class HudService : Service() {
         // 执行完就不再倒计时
         fireAt = 0L
         statusLine = if (ok) {
-            "已执行 " + TimeUtils.text(System.currentTimeMillis())
+            "已执行 " + ClockSync.formatTime(execUtcMs)
         } else {
             "手势被系统拒绝"
         }
+        if (testMode) {
+            pendingAttempt = TestAttempt(attemptTarget, attemptDelay, execUtcMs, attemptTemp)
+        }
+        AppLog.log(
+            this,
+            "FIRE",
+            "ok=$ok target=$attemptTarget delay=${attemptDelay}ms time=${ClockSync.formatTime(execUtcMs)}"
+        )
 
         main.post {
             updateHud()
             main.postDelayed({ setHudTouchable(true) }, 600L)
+        }
+    }
+
+    /** 测试模式：用户在悬浮窗点 √ / x 标记本次是否成功 */
+    private fun markTestResult(success: Boolean) {
+        val attempt = pendingAttempt ?: return
+        pendingAttempt = null
+        TestRecordStore.add(this, attempt.target, attempt.delayMs, attempt.actualTimeMs, attempt.tempC, success)
+        AppLog.log(
+            this,
+            "TEST_RESULT",
+            "success=$success target=${attempt.target} delay=${attempt.delayMs}ms " +
+                "time=${ClockSync.formatTime(attempt.actualTimeMs)} temp=${attempt.tempC ?: "NA"}C"
+        )
+        statusLine = "已执行 " + ClockSync.formatTime(attempt.actualTimeMs) + if (success) " · √" else " · x"
+        verdictRow?.visibility = View.GONE
+        updateHud()
+        Toast.makeText(this, if (success) "已记录 √" else "已记录 x", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun batteryTempC(): Float? {
+        return try {
+            val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val raw = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+            if (raw == Int.MIN_VALUE) null else raw / 10f
+        } catch (e: Exception) {
+            null
         }
     }
 
@@ -875,6 +981,7 @@ class HudService : Service() {
     private fun stopEverything() {
         stopScheduling()
         pendingStart = false
+        pendingAttempt = null
         fireAt = 0L
         statusLine = "已停止"
         main.removeCallbacks(ticker)
@@ -912,6 +1019,7 @@ class HudService : Service() {
         infoView = null
         targetView = null
         actionButton = null
+        verdictRow = null
     }
 
     /** 拾取到的坐标上画一枚霜青灵环，明暗背景下皆清晰可见 */

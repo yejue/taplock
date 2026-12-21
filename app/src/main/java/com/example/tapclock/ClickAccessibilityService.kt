@@ -21,6 +21,7 @@ class ClickAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        AppLog.log(this, "A11Y", "service connected")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
@@ -29,6 +30,7 @@ class ClickAccessibilityService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         instance = null
+        AppLog.log(this, "A11Y", "service unbound")
         return super.onUnbind(intent)
     }
 

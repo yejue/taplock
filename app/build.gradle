@@ -10,8 +10,8 @@ android {
         applicationId "com.example.tapclock"
         minSdk 26
         targetSdk 37
-        versionCode 1
-        versionName "0.1.0"
+        versionCode 2
+        versionName "0.1.1"
     }
 
     buildTypes {
@@ -27,4 +27,25 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+afterEvaluate {
+    def ver = android.defaultConfig.versionName
+    def debugApkDir = layout.buildDirectory.dir("outputs/apk/debug")
+    def renameTask = tasks.register("renameDebugApk") {
+        dependsOn "assembleDebug"
+        doLast {
+            def dir = debugApkDir.get().asFile
+            def src = new File(dir, "app-debug.apk")
+            def dst = new File(dir, "genglou-${ver}.apk")
+            if (src.exists()) {
+                java.nio.file.Files.move(
+                    src.toPath(),
+                    dst.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                )
+            }
+        }
+    }
+    tasks.named("assembleDebug").configure { finalizedBy renameTask }
 }

@@ -57,4 +57,53 @@ class Prefs(context: Context) {
         set(v) {
             sp.edit().putBoolean("activated", v).apply()
         }
+
+    /** 测试模式：执行后在悬浮窗显示 √ / x 供标记 */
+    var testMode: Boolean
+        get() = sp.getBoolean("test_mode", false)
+        set(v) {
+            sp.edit().putBoolean("test_mode", v).apply()
+        }
+
+    // ---- 校时锚点：标准 UTC 时间 + 单调时钟 ----
+
+    var clockUtcMs: Long
+        get() = sp.getLong("clock_utc_ms", 0L)
+        set(v) {
+            sp.edit().putLong("clock_utc_ms", v).apply()
+        }
+
+    var clockElapsedNs: Long
+        get() = sp.getLong("clock_elapsed_ns", 0L)
+        set(v) {
+            sp.edit().putLong("clock_elapsed_ns", v).apply()
+        }
+
+    var clockSource: String
+        get() = sp.getString("clock_source", "") ?: ""
+        set(v) {
+            sp.edit().putString("clock_source", v).apply()
+        }
+
+    var clockRttMs: Long
+        get() = sp.getLong("clock_rtt_ms", 0L)
+        set(v) {
+            sp.edit().putLong("clock_rtt_ms", v).apply()
+        }
+
+    var clockCalibElapsedNs: Long
+        get() = sp.getLong("clock_calib_elapsed_ns", 0L)
+        set(v) {
+            sp.edit().putLong("clock_calib_elapsed_ns", v).apply()
+        }
+
+    fun saveClockAnchor(utcMs: Long, elapsedNs: Long, source: String, rttMs: Long, calibElapsedNs: Long) {
+        sp.edit()
+            .putLong("clock_utc_ms", utcMs)
+            .putLong("clock_elapsed_ns", elapsedNs)
+            .putString("clock_source", source)
+            .putLong("clock_rtt_ms", rttMs)
+            .putLong("clock_calib_elapsed_ns", calibElapsedNs)
+            .apply()
+    }
 }

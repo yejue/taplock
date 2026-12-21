@@ -3,14 +3,20 @@ package com.example.tapclock
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.BroadcastReceiver
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -19,10 +25,12 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.NumberPicker
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import java.time.LocalTime
 import java.util.Locale
+import kotlin.math.abs
 
 class MainActivity : Activity() {
 
@@ -43,6 +51,18 @@ class MainActivity : Activity() {
     private lateinit var etSwipeMs: EditText
     private lateinit var rowSwipe: View
 
+    private lateinit var clockSync: ClockSync
+    private lateinit var tvLocalClock: TextView
+    private lateinit var tvBeijingClock: TextView
+    private lateinit var tvClockOffset: TextView
+    private lateinit var tvClockSource: TextView
+    private lateinit var tvClockAge: TextView
+    private lateinit var btnCalibrate: Button
+    private lateinit var swTestMode: Switch
+    private lateinit var tvRecordCount: TextView
+    private lateinit var tvLogCount: TextView
+    private lateinit var tvRecordLast: TextView
+
     private var targetTime: LocalTime = LocalTime.of(12, 0)
     private var actionIndex = 0
 
@@ -50,8 +70,36 @@ class MainActivity : Activity() {
     private var a11yNeedsRetry = false
     private var a11yRetryPrompted = false
 
+    private var calibrating = false
+    private var lastAutoAttemptAt = 0L
+    private var timeReceiverRegistered = false
+    private var clearArmed = false
+
+    private val main = Handler(Looper.getMainLooper())
+
+    private val clearResetRunnable = Runnable {
+        clearArmed = false
+        findViewById<Button>(R.id.btnClearData)?.text = "清除数据"
+    }
+
+    private val clockTicker = object : Runnable {
+        override fun run() {
+            updateClockViews()
+            main.postDelayed(this, 100L)
+        }
+    }
+
+    private val timeChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            updateClockViews()
+            // 系统时间或时区被调整，立即重新校准
+            calibrate(false)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLog.logOpenState(this)
         prefs = Prefs(this)
         if (!prefs.activated) {
             startActivity(Intent(this, ActivationActivity::class.java))
@@ -70,6 +118,26 @@ class MainActivity : Activity() {
         etSwipeDist = findViewById(R.id.etSwipeDist)
         etSwipeMs = findViewById(R.id.etSwipeMs)
         rowSwipe = findViewById(R.id.rowSwipe)
+        tvLocalClock = findViewById(R.id.tvLocalClock)
+        tvBeijingClock = findViewById(R.id.tvBeijingClock)
+        tvClockOffset = findViewById(R.id.tvClockOffset)
+        tvClockSource = findViewById(R.id.tvClockSource)
+        tvClockAge = findViewById(R.id.tvClockAge)
+        btnCalibrate = findViewById(R.id.btnCalibrate)
+        clockSync = ClockSync(this)
+        swTestMode = findViewById(R.id.swTestMode)
+        tvRecordCount = findViewById(R.id.tvRecordCount)
+        tvLogCount = findViewById(R.id.tvLogCount)
+        tvRecordLast = findViewById(R.id.tvRecordLast)
+        TestRecordStore.init(this)
+        swTestMode.isChecked = prefs.testMode
+        swTestMode.setOnCheckedChangeListener { _, checked ->
+            prefs.testMode = checked
+            AppLog.log(this, "TEST_MODE", if (checked) "on" else "off")
+            toast(if (checked) "测试模式已开启" else "测试模式已关闭")
+        }
+        findViewById<Button>(R.id.btnClearData).setOnClickListener { onClearDataTapped() }
+        findViewById<Button>(R.id.btnShareData).setOnClickListener { shareAllData() }
 
         findViewById<View>(R.id.rowOverlay).setOnClickListener { openOverlaySettings() }
         findViewById<View>(R.id.rowA11y).setOnClickListener { openA11ySettings() }
@@ -77,6 +145,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.rowBattery).setOnClickListener { requestIgnoreBattery() }
         findViewById<View>(R.id.rowTime).setOnClickListener { showTimePicker() }
         findViewById<View>(R.id.rowAction).setOnClickListener { showActionPicker() }
+        btnCalibrate.setOnClickListener { calibrate(true) }
         findViewById<Button>(R.id.btnStart).setOnClickListener { saveAndStart() }
         findViewById<Button>(R.id.btnStop).setOnClickListener {
             HudService.start(this, HudService.ACTION_STOP)
@@ -84,6 +153,7 @@ class MainActivity : Activity() {
         }
 
         loadPrefs()
+        refreshTestRecords()
         requestNotificationPermissionIfNeeded()
 
         if (intent.getBooleanExtra(EXTRA_CLOUD_ENTRY, false)) {
@@ -110,6 +180,191 @@ class MainActivity : Activity() {
         refreshCoord()
         // 悬浮窗里改过时间 / 延时，回到 App 时要保持一致
         loadPrefs()
+        refreshTestRecords()
+        AppLog.logPermissionStateIfChanged(this)
+
+        updateClockViews()
+        main.removeCallbacks(clockTicker)
+        main.post(clockTicker)
+        registerTimeReceiver()
+        autoCalibrateIfNeeded()
+    }
+
+    override fun onPause() {
+        main.removeCallbacks(clockTicker)
+        unregisterTimeReceiver()
+        super.onPause()
+    }
+
+    // ---------------- 时间校准 ----------------
+
+    private fun registerTimeReceiver() {
+        if (timeReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(timeChangeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(timeChangeReceiver, filter)
+        }
+        timeReceiverRegistered = true
+    }
+
+    private fun unregisterTimeReceiver() {
+        if (!timeReceiverRegistered) return
+        try {
+            unregisterReceiver(timeChangeReceiver)
+        } catch (e: Exception) {
+            // 忽略
+        }
+        timeReceiverRegistered = false
+    }
+
+    private fun autoCalibrateIfNeeded() {
+        if (calibrating) return
+        val stale = !clockSync.calibrated || clockSync.calibratedAgoMs() > 10 * 60_000L
+        if (!stale) return
+        val sinceLast = SystemClock.elapsedRealtime() - lastAutoAttemptAt
+        if (sinceLast < 5_000L) return
+        lastAutoAttemptAt = SystemClock.elapsedRealtime()
+        calibrate(false)
+    }
+
+    private fun calibrate(manual: Boolean) {
+        if (calibrating) return
+        calibrating = true
+        btnCalibrate.isEnabled = false
+        btnCalibrate.text = "校准中…"
+
+        Thread({
+            val result = clockSync.calibrate()
+            main.post {
+                calibrating = false
+                btnCalibrate.isEnabled = true
+                btnCalibrate.text = "立即校准"
+                updateClockViews()
+                AppLog.log(
+                    this@MainActivity,
+                    "CALIBRATE",
+                    "manual=$manual ok=${result.ok} source=${result.source} rtt=${result.rttMs}ms " +
+                        "offset=${clockSync.offsetMs()}ms msg=${result.message}"
+                )
+                if (manual) {
+                    if (result.ok) {
+                        toast("已校准：${result.source}，往返 ${result.rttMs}ms")
+                    } else {
+                        toast(result.message)
+                    }
+                }
+            }
+        }, "clock-sync").start()
+    }
+
+    private fun updateClockViews() {
+        val localNow = System.currentTimeMillis()
+        tvLocalClock.text = ClockSync.formatTime(localNow)
+
+        if (clockSync.calibrated) {
+            val beijingNow = clockSync.nowUtcMs()
+            val offset = beijingNow - localNow
+            tvBeijingClock.text = ClockSync.formatTime(beijingNow)
+            tvClockOffset.text = String.format(Locale.US, "%+d ms", offset)
+            tvClockOffset.setTextColor(
+                if (abs(offset) >= 100L) getColor(R.color.ios_red) else getColor(R.color.ios_secondary)
+            )
+            tvClockSource.text = "${clockSync.source()} · ${clockSync.rttMs()}ms"
+            tvClockAge.text = formatAgo(clockSync.calibratedAgoMs())
+        } else {
+            tvBeijingClock.text = "未校准"
+            tvClockOffset.text = "—"
+            tvClockOffset.setTextColor(getColor(R.color.ios_secondary))
+            tvClockSource.text = "未校准"
+            tvClockAge.text = "—"
+        }
+    }
+
+    private fun formatAgo(ms: Long): String {
+        val s = ms / 1000L
+        return when {
+            s < 1L -> "刚刚"
+            s < 60L -> "${s} 秒前"
+            s < 3600L -> "${s / 60L} 分钟前"
+            else -> "${s / 3600L} 小时前"
+        }
+    }
+
+    private fun refreshTestRecords() {
+        tvRecordCount.text = TestRecordStore.count.toString()
+        tvLogCount.text = "${AppLog.count(this)} 条"
+        val r = TestRecordStore.lastRecord
+        if (r == null) {
+            tvRecordLast.text = "暂无记录"
+            return
+        }
+        val temp = r.tempC?.let { String.format(Locale.US, "%.1f℃", it) } ?: "温度未知"
+        tvRecordLast.text = "最近：目标 ${r.target} · 延时 ${r.delayMs}ms\n" +
+            "执行 ${r.actualTime.substringAfter(' ')} · ${temp} · ${if (r.success) "√" else "x"}"
+    }
+
+    private fun onClearDataTapped() {
+        val btn = findViewById<Button>(R.id.btnClearData)
+        if (!clearArmed) {
+            if (TestRecordStore.count == 0 && AppLog.count(this) == 0) {
+                toast("暂无数据")
+                return
+            }
+            clearArmed = true
+            btn.text = "再按一次"
+            toast("再按一次将弹出清除确认框")
+            main.removeCallbacks(clearResetRunnable)
+            main.postDelayed(clearResetRunnable, 3000L)
+            return
+        }
+        main.removeCallbacks(clearResetRunnable)
+        clearArmed = false
+        btn.text = "清除数据"
+        confirmClearRecords()
+    }
+
+    private fun confirmClearRecords() {
+        if (TestRecordStore.count == 0 && AppLog.count(this) == 0) {
+            toast("暂无数据")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("清除数据")
+            .setMessage("确定清除全部测试记录与系统日志？")
+            .setPositiveButton("清除") { _, _ ->
+                TestRecordStore.clear(this)
+                AppLog.clear(this)
+                refreshTestRecords()
+                toast("已清除")
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun shareAllData() {
+        AppLog.log(this, "SHARE", "records=${TestRecordStore.count}")
+        val file = TestRecordStore.export(this)
+        if (file == null) {
+            toast("暂无数据可分享")
+            return
+        }
+        val uri = ExportFileProvider.uriFor(file)
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "*/*"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newUri(contentResolver, "genglou_data", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(Intent.createChooser(share, "分享数据"))
+        } catch (e: Exception) {
+            toast("无法打开分享：${e.message}")
+        }
     }
 
     private fun loadPrefs() {
@@ -291,6 +546,11 @@ class MainActivity : Activity() {
         }
 
         HudService.start(this, HudService.ACTION_START)
+        AppLog.log(
+            this,
+            "START",
+            "target=${prefs.target} delay=${prefs.delayMs}ms action=${prefs.action.name}"
+        )
         if (prefs.hasCoord) {
             toast("已启动，请切换到目标应用")
         } else {

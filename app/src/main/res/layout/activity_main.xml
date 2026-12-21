@@ -263,6 +263,250 @@
 
             </LinearLayout>
 
+            <LinearLayout style="@style/SectionTagRow">
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_cloud_mini" />
+                <TextView
+                    style="@style/SectionHeader"
+                    android:text="时间校准" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="本地时间" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvLocalClock"
+                        style="@style/RowValue"
+                        android:text="--:--:--.---" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="北京时间" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvBeijingClock"
+                        style="@style/RowValue"
+                        android:text="未校准" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="时钟偏差" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvClockOffset"
+                        style="@style/RowValue"
+                        android:text="—" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="校准来源" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvClockSource"
+                        style="@style/RowValue"
+                        android:text="未校准" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="最近校准" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvClockAge"
+                        style="@style/RowValue"
+                        android:text="—" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnCalibrate"
+                    style="@style/SecondaryButton"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="16dp"
+                    android:text="立即校准" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="18dp"
+                    android:layout_marginBottom="12dp"
+                    android:lineSpacingExtra="3dp"
+                    android:text="偏差 = 北京时间 − 本地时间；NTP 采样取最短往返耗时，HTTP 兜底仅到秒级。\n目标时间与悬浮窗时钟均按北京时间执行。"
+                    android:textColor="@color/ios_secondary"
+                    android:textSize="11.5sp" />
+
+            </LinearLayout>
+
+            <LinearLayout style="@style/SectionTagRow">
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_cloud_mini" />
+                <TextView
+                    style="@style/SectionHeader"
+                    android:text="测试记录" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <LinearLayout
+                    style="@style/Row">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="测试模式" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <Switch
+                        android:id="@+id/swTestMode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="记录条数" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvRecordCount"
+                        style="@style/RowValue"
+                        android:text="0" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="系统日志" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvLogCount"
+                        style="@style/RowValue"
+                        android:text="0 条" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <TextView
+                    android:id="@+id/tvRecordLast"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="18dp"
+                    android:layout_marginBottom="4dp"
+                    android:lineSpacingExtra="4dp"
+                    android:text="暂无记录"
+                    android:textColor="@color/ios_secondary"
+                    android:textSize="11.5sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginBottom="10dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnClearData"
+                        style="@style/SecondaryButton"
+                        android:layout_width="0dp"
+                        android:layout_marginStart="0dp"
+                        android:layout_marginTop="0dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:text="清除数据" />
+
+                    <Button
+                        android:id="@+id/btnShareData"
+                        style="@style/SecondaryButton"
+                        android:layout_width="0dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="0dp"
+                        android:layout_marginEnd="0dp"
+                        android:layout_weight="1"
+                        android:text="分享数据" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
             <Button
                 android:id="@+id/btnStart"
                 style="@style/PrimaryButton"

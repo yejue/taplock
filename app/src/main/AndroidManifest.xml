@@ -53,6 +53,12 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="timed gesture scheduling and screen overlay" />
         </service>
+
+        <provider
+            android:name=".ExportFileProvider"
+            android:authorities="com.example.tapclock.export"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 
 </manifest>
