@@ -46,6 +46,10 @@ class MainActivity : Activity() {
     private var targetTime: LocalTime = LocalTime.of(12, 0)
     private var actionIndex = 0
 
+    /** 无障碍开关已开但服务未真正绑定，需要用户关掉再打开 */
+    private var a11yNeedsRetry = false
+    private var a11yRetryPrompted = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
@@ -68,13 +72,8 @@ class MainActivity : Activity() {
         rowSwipe = findViewById(R.id.rowSwipe)
 
         findViewById<View>(R.id.rowOverlay).setOnClickListener { openOverlaySettings() }
-        findViewById<View>(R.id.rowA11y).setOnClickListener {
-            try {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            } catch (e: Exception) {
-                toast("无法打开无障碍设置")
-            }
-        }
+        findViewById<View>(R.id.rowA11y).setOnClickListener { openA11ySettings() }
+        tvA11yStatus.setOnClickListener { retryA11y() }
         findViewById<View>(R.id.rowBattery).setOnClickListener { requestIgnoreBattery() }
         findViewById<View>(R.id.rowTime).setOnClickListener { showTimePicker() }
         findViewById<View>(R.id.rowAction).setOnClickListener { showActionPicker() }
@@ -151,12 +150,56 @@ class MainActivity : Activity() {
     private fun refreshStatus() {
         tvOverlayStatus.text = if (Settings.canDrawOverlays(this)) "已开启" else "未开启"
         tvOverlayStatus.setTextColor(if (Settings.canDrawOverlays(this)) getColor(R.color.ios_secondary) else getColor(R.color.ios_red))
-        tvA11yStatus.text = if (isAccessibilityEnabled()) "已开启" else "未开启"
-        tvA11yStatus.setTextColor(if (isAccessibilityEnabled()) getColor(R.color.ios_secondary) else getColor(R.color.ios_red))
+
+        val a11yEnabled = isAccessibilityEnabled()
+        val a11yConnected = ClickAccessibilityService.instance != null
+        val needRetry = a11yEnabled && !a11yConnected
+        a11yNeedsRetry = needRetry
+        when {
+            a11yConnected -> {
+                tvA11yStatus.text = "已开启"
+                tvA11yStatus.setTextColor(getColor(R.color.ios_secondary))
+            }
+            needRetry -> {
+                tvA11yStatus.text = "重试"
+                tvA11yStatus.setTextColor(getColor(R.color.ios_red))
+            }
+            else -> {
+                tvA11yStatus.text = "未开启"
+                tvA11yStatus.setTextColor(getColor(R.color.ios_red))
+            }
+        }
+        tvA11yStatus.isClickable = needRetry
+        if (needRetry) {
+            if (!a11yRetryPrompted) {
+                a11yRetryPrompted = true
+                toast("无障碍未连接，请到系统设置把更漏的无障碍关掉再打开，完成后点【重试】")
+            }
+        } else {
+            a11yRetryPrompted = false
+        }
+
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         val whitelisted = pm.isIgnoringBatteryOptimizations(packageName)
         tvBatteryStatus.text = if (whitelisted) "已允许" else "可能被清理"
         tvBatteryStatus.setTextColor(getColor(R.color.ios_secondary))
+    }
+
+    private fun retryA11y() {
+        refreshStatus()
+        if (a11yNeedsRetry) {
+            toast("请到系统设置把更漏的无障碍关掉再打开，完成后点【重试】")
+        } else if (isAccessibilityEnabled()) {
+            toast("无障碍已连接")
+        }
+    }
+
+    private fun openA11ySettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        } catch (e: Exception) {
+            toast("无法打开无障碍设置")
+        }
     }
 
     private fun showTimePicker() {
@@ -239,6 +282,11 @@ class MainActivity : Activity() {
         }
         if (!isAccessibilityEnabled()) {
             toast("请先开启更漏的无障碍服务")
+            return
+        }
+        if (ClickAccessibilityService.instance == null) {
+            refreshStatus()
+            toast("无障碍未连接，请把更漏的无障碍关掉再打开，再点【重试】")
             return
         }
 
