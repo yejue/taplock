@@ -21,8 +21,8 @@ import java.util.TimeZone
 object AppLog {
 
     private const val FILE = "system_log.jsonl"
-    private const val MAX_BYTES = 512 * 1024L
-    private const val TRIM_KEEP_LINES = 800
+    private const val MAX_LINES = 300
+    private const val ROTATE_KEEP_LINES = 200
 
     private val lock = Any()
     private var lastPermissionState: String? = null
@@ -37,9 +37,11 @@ object AppLog {
         synchronized(lock) {
             try {
                 val file = File(app.filesDir, FILE)
-                if (file.exists() && file.length() > MAX_BYTES) {
-                    val kept = file.readLines().takeLast(TRIM_KEEP_LINES)
-                    file.writeText(kept.joinToString("\n", postfix = "\n"))
+                if (file.exists()) {
+                    val lines = file.readLines()
+                    if (lines.size > MAX_LINES) {
+                        file.writeText(lines.takeLast(ROTATE_KEEP_LINES).joinToString("\n", postfix = "\n"))
+                    }
                 }
                 file.appendText(entry.toString() + "\n")
             } catch (e: Exception) {

@@ -38,21 +38,21 @@ class GateView(context: Context) : View(context) {
     )
 
     private val banks = listOf(
-        // 底层大团云海
-        Bank(0.22f, 0.20f, -0.75f, -0.18f, 0.72f, 0.24f, 0.05f, 0.2f, 0xF2EEF6F9.toInt()),
-        Bank(0.78f, 0.24f, 0.75f, -0.14f, 0.74f, 0.25f, 0.05f, 1.5f, 0xF2E5F2F7.toInt()),
+        // 底层柔雾
+        Bank(0.22f, 0.20f, -0.75f, -0.18f, 0.72f, 0.24f, 0.05f, 0.2f, 0xF2F8FAFD.toInt()),
+        Bank(0.78f, 0.24f, 0.75f, -0.14f, 0.74f, 0.25f, 0.05f, 1.5f, 0xF2EEF3FC.toInt()),
         Bank(0.20f, 0.50f, -0.82f, -0.04f, 0.76f, 0.28f, 0.06f, 2.7f, 0xF5FFFFFF.toInt()),
-        Bank(0.80f, 0.52f, 0.82f, 0.05f, 0.76f, 0.28f, 0.06f, 4.0f, 0xF5F4FAFC.toInt()),
-        Bank(0.26f, 0.80f, -0.72f, 0.20f, 0.74f, 0.26f, 0.05f, 0.9f, 0xF0E6F3F8.toInt()),
-        Bank(0.76f, 0.82f, 0.72f, 0.22f, 0.74f, 0.26f, 0.05f, 3.3f, 0xF0EDF6FA.toInt()),
-        // 中层青岚流云
-        Bank(0.46f, 0.34f, -0.58f, -0.22f, 0.68f, 0.22f, 0.07f, 1.1f, 0xD8D4EAF2.toInt()),
-        Bank(0.56f, 0.64f, 0.60f, 0.18f, 0.68f, 0.22f, 0.07f, 2.3f, 0xD8CFE8F1.toInt()),
+        Bank(0.80f, 0.52f, 0.82f, 0.05f, 0.76f, 0.28f, 0.06f, 4.0f, 0xF5F8FAFD.toInt()),
+        Bank(0.26f, 0.80f, -0.72f, 0.20f, 0.74f, 0.26f, 0.05f, 0.9f, 0xF0EEF3FC.toInt()),
+        Bank(0.76f, 0.82f, 0.72f, 0.22f, 0.74f, 0.26f, 0.05f, 3.3f, 0xF0F8FAFD.toInt()),
+        // 中层蓝灰流雾
+        Bank(0.46f, 0.34f, -0.58f, -0.22f, 0.68f, 0.22f, 0.07f, 1.1f, 0xD8D3E3FD.toInt()),
+        Bank(0.56f, 0.64f, 0.60f, 0.18f, 0.68f, 0.22f, 0.07f, 2.3f, 0xD8E9EEF6.toInt()),
         Bank(0.36f, 0.48f, -0.68f, 0.06f, 0.62f, 0.20f, 0.06f, 4.8f, 0xE6FFFFFF.toInt()),
         Bank(0.64f, 0.46f, 0.68f, -0.08f, 0.62f, 0.20f, 0.06f, 5.4f, 0xE6FFFFFF.toInt()),
-        // 近景细长游雾
+        // 近景薄雾
         Bank(0.50f, 0.16f, -0.45f, -0.32f, 0.78f, 0.16f, 0.05f, 0.6f, 0xCCFFFFFF.toInt()),
-        Bank(0.50f, 0.50f, 0.52f, -0.10f, 0.72f, 0.18f, 0.08f, 3.8f, 0xD9EBF6FA.toInt()),
+        Bank(0.50f, 0.50f, 0.52f, -0.10f, 0.72f, 0.18f, 0.08f, 3.8f, 0xD9EEF3FC.toInt()),
         Bank(0.48f, 0.88f, 0.46f, 0.30f, 0.78f, 0.18f, 0.05f, 2.0f, 0xCCFFFFFF.toInt())
     )
 
@@ -96,13 +96,13 @@ class GateView(context: Context) : View(context) {
         val hf = h.toFloat()
         veilShader = LinearGradient(
             0f, 0f, 0f, hf,
-            intArrayOf(0xFFDFEDF2.toInt(), 0xFFF2F8FA.toInt(), 0xFFD9E9F0.toInt()),
+            intArrayOf(0xFFF8FAFD.toInt(), 0xFFFFFFFF.toInt(), 0xFFEEF3FC.toInt()),
             floatArrayOf(0f, 0.48f, 1f),
             Shader.TileMode.CLAMP
         )
         glowShader = RadialGradient(
             wf * 0.5f, hf * 0.46f, wf * 0.58f,
-            intArrayOf(0xB8FFFFFF.toInt(), 0x66C7E8F2.toInt(), 0x00C7E8F2),
+            intArrayOf(0xB8FFFFFF.toInt(), 0x55D3E3FD.toInt(), 0x00D3E3FD),
             floatArrayOf(0f, 0.45f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -217,7 +217,7 @@ class GateView(context: Context) : View(context) {
                 val mx = w * (0.18f + 0.64f * ((k * 37 % 10) / 10f) + sin(angle.toDouble()).toFloat() * 0.05f)
                 val my = h * (0.24f + 0.52f * ((k * 53 % 10) / 10f) - spread * 0.08f)
                 val a = ((0.5f + 0.5f * sin((angle * 1.7f).toDouble()).toFloat()) * moteAlpha * 180f).toInt()
-                motePaint.color = (a.coerceIn(0, 200) shl 24) or 0x008FD8E8
+                motePaint.color = (a.coerceIn(0, 200) shl 24) or 0x001A73E8
                 canvas.drawCircle(mx, my, 3.6f * d, motePaint)
                 motePaint.color = (a.coerceIn(0, 220) shl 24) or 0x00FFFFFF
                 canvas.drawCircle(mx, my, 1.3f * d, motePaint)
@@ -236,16 +236,16 @@ class GateView(context: Context) : View(context) {
             textPaint.typeface = serifBold
             textPaint.textSize = 36f * sd
             textPaint.letterSpacing = 0.45f
-            textPaint.color = 0xFF1F3B49.toInt()
+            textPaint.color = 0xFF1F1F1F.toInt()
             textPaint.alpha = (textAlpha * 235f).toInt().coerceIn(0, 235)
             canvas.drawText("更 漏", cx, baseY, textPaint)
 
             textPaint.typeface = serifNormal
             textPaint.textSize = 13f * sd
             textPaint.letterSpacing = 0.35f
-            textPaint.color = 0xFF537587.toInt()
+            textPaint.color = 0xFF5F6368.toInt()
             textPaint.alpha = (textAlpha * 200f).toInt().coerceIn(0, 200)
-            canvas.drawText("云 开 见 境", cx, baseY + 34f * d, textPaint)
+            canvas.drawText("进 入 更 漏", cx, baseY + 34f * d, textPaint)
         }
     }
 }

@@ -18,7 +18,6 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
-import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -29,9 +28,7 @@ import android.widget.NumberPicker
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
-import java.text.SimpleDateFormat
 import java.time.LocalTime
-import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
@@ -64,7 +61,6 @@ class MainActivity : Activity() {
     private lateinit var swTestMode: Switch
     private lateinit var tvRecordCount: TextView
     private lateinit var tvLogCount: TextView
-    private lateinit var tvUploadLast: TextView
     private lateinit var tvRecordLast: TextView
     private lateinit var tvVersionCurrent: TextView
     private lateinit var tvVersionLatest: TextView
@@ -85,6 +81,7 @@ class MainActivity : Activity() {
 
     private var calibrating = false
     private var lastAutoAttemptAt = 0L
+    private var lastUploadRequestAt = 0L
     private var timeReceiverRegistered = false
     private var clearArmed = false
 
@@ -141,12 +138,9 @@ class MainActivity : Activity() {
         swTestMode = findViewById(R.id.swTestMode)
         tvRecordCount = findViewById(R.id.tvRecordCount)
         tvLogCount = findViewById(R.id.tvLogCount)
-        tvUploadLast = findViewById(R.id.tvUploadLast)
         tvRecordLast = findViewById(R.id.tvRecordLast)
         TestRecordStore.init(this)
-        findViewById<View>(R.id.rowUploadCfg).setOnClickListener { showUploadConfig() }
         UploadManager.schedule(this)
-        UploadManager.requestNow(this)
         tvVersionCurrent = findViewById(R.id.tvVersionCurrent)
         tvVersionLatest = findViewById(R.id.tvVersionLatest)
         tvUpdateStatus = findViewById(R.id.tvUpdateStatus)
@@ -210,6 +204,10 @@ class MainActivity : Activity() {
         refreshTestRecords()
         AppLog.logPermissionStateIfChanged(this)
         GpsCache.capture(this)
+        if (SystemClock.elapsedRealtime() - lastUploadRequestAt > 5_000L) {
+            lastUploadRequestAt = SystemClock.elapsedRealtime()
+            UploadManager.requestNow(this)
+        }
 
         updateClockViews()
         main.removeCallbacks(clockTicker)
@@ -300,7 +298,7 @@ class MainActivity : Activity() {
             tvBeijingClock.text = ClockSync.formatTime(beijingNow)
             tvClockOffset.text = String.format(Locale.US, "%+d ms", offset)
             tvClockOffset.setTextColor(
-                if (abs(offset) >= 100L) getColor(R.color.ios_red) else getColor(R.color.ios_secondary)
+                if (abs(offset) >= 100L) getColor(R.color.ios_yellow) else getColor(R.color.ios_green)
             )
             tvClockSource.text = "${clockSync.source()} · ${clockSync.rttMs()}ms"
             tvClockAge.text = formatAgo(clockSync.calibratedAgoMs())
@@ -399,14 +397,6 @@ class MainActivity : Activity() {
     private fun refreshTestRecords() {
         tvRecordCount.text = TestRecordStore.count.toString()
         tvLogCount.text = "${AppLog.count(this)} 条"
-        val lastAt = prefs.lastUploadAtMs
-        if (lastAt > 0L) {
-            val ok = prefs.lastUploadResult.startsWith("成功")
-            val t = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(lastAt))
-            tvUploadLast.text = (if (ok) "成功" else "失败") + " · $t"
-        } else {
-            tvUploadLast.text = "未回传"
-        }
         val r = TestRecordStore.lastRecord
         if (r == null) {
             tvRecordLast.text = "暂无记录"
@@ -476,53 +466,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showUploadConfig() {
-        val density = resources.displayMetrics.density
-        fun dp(v: Int) = (v * density).toInt()
-        val urlInput = EditText(this).apply {
-            setText(prefs.uploadUrl)
-            hint = "回传地址"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            setSingleLine(true)
-            textSize = 13f
-            setBackgroundResource(R.drawable.bg_pill)
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-        }
-        val tokenInput = EditText(this).apply {
-            setText(prefs.uploadToken)
-            hint = "令牌（可选）"
-            setSingleLine(true)
-            textSize = 13f
-            setBackgroundResource(R.drawable.bg_pill)
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-        }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), 0)
-        }
-        box.addView(urlInput, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        box.addView(
-            tokenInput,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(10)
-            }
-        )
-        AlertDialog.Builder(this)
-            .setTitle("静默回传设置")
-            .setView(box)
-            .setPositiveButton("保存") { _, _ ->
-                val url = urlInput.text.toString().trim().ifEmpty { Prefs.DEFAULT_UPLOAD_URL }
-                prefs.uploadUrl = url
-                prefs.uploadToken = tokenInput.text.toString().trim()
-                UploadManager.schedule(this)
-                UploadManager.requestNow(this)
-                toast("已保存，稍后静默回传")
-                refreshTestRecords()
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
     private fun loadPrefs() {
         targetTime = TimeUtils.parse(prefs.target) ?: LocalTime.of(12, 0)
         updateTargetText()
@@ -560,7 +503,7 @@ class MainActivity : Activity() {
 
     private fun refreshStatus() {
         tvOverlayStatus.text = if (Settings.canDrawOverlays(this)) "已开启" else "未开启"
-        tvOverlayStatus.setTextColor(if (Settings.canDrawOverlays(this)) getColor(R.color.ios_secondary) else getColor(R.color.ios_red))
+        tvOverlayStatus.setTextColor(if (Settings.canDrawOverlays(this)) getColor(R.color.ios_green) else getColor(R.color.ios_red))
 
         val a11yEnabled = isAccessibilityEnabled()
         val a11yConnected = ClickAccessibilityService.instance != null
@@ -569,7 +512,7 @@ class MainActivity : Activity() {
         when {
             a11yConnected -> {
                 tvA11yStatus.text = "已开启"
-                tvA11yStatus.setTextColor(getColor(R.color.ios_secondary))
+                tvA11yStatus.setTextColor(getColor(R.color.ios_green))
             }
             needRetry -> {
                 tvA11yStatus.text = "重试"
@@ -593,7 +536,7 @@ class MainActivity : Activity() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         val whitelisted = pm.isIgnoringBatteryOptimizations(packageName)
         tvBatteryStatus.text = if (whitelisted) "已允许" else "可能被清理"
-        tvBatteryStatus.setTextColor(getColor(R.color.ios_secondary))
+        tvBatteryStatus.setTextColor(getColor(if (whitelisted) R.color.ios_green else R.color.ios_yellow))
     }
 
     private fun retryA11y() {

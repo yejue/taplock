@@ -1,24 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 柔和青岚底影，拉出层次感 -->
-    <item android:top="3dp">
+    <item android:top="2dp">
         <shape android:shape="rectangle">
-            <solid android:color="#1F2E6D80" />
+            <solid android:color="#0F1F1F1F" />
             <corners android:radius="20dp" />
         </shape>
     </item>
-    <!-- 半透云霜玉卡片主体 -->
-    <item android:bottom="2dp">
+    <item android:bottom="1dp">
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:endColor="#D1EEF8FA"
-                android:startColor="#E6FFFFFF"
-                android:type="linear" />
+            <solid android:color="#FFFFFF" />
             <corners android:radius="20dp" />
             <stroke
-                android:width="1.2dp"
-                android:color="#E6FFFFFF" />
+                android:width="1dp"
+                android:color="#DDE3EA" />
         </shape>
     </item>
 </layer-list>

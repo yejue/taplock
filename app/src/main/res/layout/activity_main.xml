@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <com.example.tapclock.MistBackgroundView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+    android:layout_height="match_parent"
+    android:background="@color/ios_bg">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -22,29 +19,30 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="22dp"
-                android:layout_marginTop="34dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="28dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_marginEnd="8dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_cloud_mini" />
-
                 <TextView
-                    style="@style/LargeTitle"
-                    android:text="更漏" />
-            </LinearLayout>
+                    style="@style/BrandSeal" />
 
-            <TextView
-                style="@style/Subtitle"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                android:layout_marginTop="4dp"
-                android:text="云边听漏 · 到点轻落" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/LargeTitle"
+                        android:text="更漏" />
+
+                    <TextView
+                        style="@style/Subtitle"
+                        android:layout_marginTop="2dp"
+                        android:text="悬浮窗定时手势与时序记录" />
+                </LinearLayout>
+            </LinearLayout>
 
             <LinearLayout style="@style/SectionTagRow">
                 <ImageView
@@ -55,7 +53,7 @@
                     android:src="@drawable/ic_cloud_mini" />
                 <TextView
                     style="@style/SectionHeader"
-                    android:text="仙缘准备" />
+                    android:text="运行准备" />
             </LinearLayout>
 
             <LinearLayout style="@style/Card">
@@ -126,7 +124,7 @@
                     android:src="@drawable/ic_spring_mini" />
                 <TextView
                     style="@style/SectionHeader"
-                    android:text="观时定刻" />
+                    android:text="定时配置" />
             </LinearLayout>
 
             <LinearLayout style="@style/Card">
@@ -143,7 +141,7 @@
                         android:layout_weight="1" />
                     <TextView
                         android:id="@+id/tvTarget"
-                        style="@style/RowValue"
+                        style="@style/RowValueMono"
                         android:text="12:00:00" />
                     <TextView style="@style/Chevron" />
                 </LinearLayout>
@@ -290,7 +288,7 @@
                         android:layout_weight="1" />
                     <TextView
                         android:id="@+id/tvLocalClock"
-                        style="@style/RowValue"
+                        style="@style/RowValueMono"
                         android:text="--:--:--.---" />
                 </LinearLayout>
 
@@ -309,7 +307,7 @@
                         android:layout_weight="1" />
                     <TextView
                         android:id="@+id/tvBeijingClock"
-                        style="@style/RowValue"
+                        style="@style/RowValueMono"
                         android:text="未校准" />
                 </LinearLayout>
 
@@ -419,7 +417,7 @@
                         android:layout_weight="1" />
                     <TextView
                         android:id="@+id/tvVersionCurrent"
-                        style="@style/RowValue"
+                        style="@style/RowValueMono"
                         android:text="—" />
                 </LinearLayout>
 
@@ -438,7 +436,7 @@
                         android:layout_weight="1" />
                     <TextView
                         android:id="@+id/tvVersionLatest"
-                        style="@style/RowValue"
+                        style="@style/RowValueMono"
                         android:text="—" />
                 </LinearLayout>
 
@@ -542,44 +540,6 @@
                 <View style="@style/Separator" />
 
                 <LinearLayout
-                    android:id="@+id/rowUploadCfg"
-                    style="@style/Row">
-                    <TextView
-                        style="@style/RowLabel"
-                        android:text="静默回传" />
-                    <Space
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-                    <TextView
-                        android:id="@+id/tvUploadCfg"
-                        style="@style/RowValue"
-                        android:text="每 15 分钟" />
-                    <TextView style="@style/Chevron" />
-                </LinearLayout>
-
-                <View style="@style/Separator" />
-
-                <LinearLayout
-                    style="@style/Row"
-                    android:clickable="false"
-                    android:focusable="false">
-                    <TextView
-                        style="@style/RowLabel"
-                        android:text="最近回传" />
-                    <Space
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-                    <TextView
-                        android:id="@+id/tvUploadLast"
-                        style="@style/RowValue"
-                        android:text="未回传" />
-                </LinearLayout>
-
-                <View style="@style/Separator" />
-
-                <LinearLayout
                     style="@style/Row"
                     android:clickable="false"
                     android:focusable="false">
@@ -657,11 +617,11 @@
                 style="@style/SecondaryButton"
                 android:layout_marginStart="16dp"
                 android:layout_marginEnd="16dp"
-                android:text="收起云窗" />
+                android:text="收起悬浮窗" />
 
             <TextView
                 style="@style/Note"
-                android:text="· 先开启悬浮窗、无障碍与后台运行；Flyme 需在「手机管家」允许自启。\n· 选好目标时刻、延时与动作，点「开启更漏」唤出悬浮云窗。\n· 切到目标页面，点云窗「拾取」轻点位置即自动倒数；点云窗空白处可随时改时间与延时。\n· 到点前保持亮屏即可。" />
+                android:text="· 先开启悬浮窗、无障碍与后台运行；Flyme 需在「手机管家」允许自启。\n· 选好目标时刻、延时与动作，点「开启更漏」唤出悬浮窗。\n· 切到目标页面，点悬浮窗「拾取」轻点位置即自动倒数；点悬浮窗空白处可随时改时间与延时。\n· 到点前保持亮屏即可。" />
 
         </LinearLayout>
     </ScrollView>

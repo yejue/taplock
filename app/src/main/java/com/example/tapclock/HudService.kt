@@ -232,13 +232,13 @@ class HudService : Service() {
 
         val clock = TextView(this).apply {
             text = "--:--:--.---"
-            setTextColor(Color.WHITE)
-            textSize = 21f
-            typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+            setTextColor(0xFF1F1F1F.toInt())
+            textSize = 19f
+            typeface = Typeface.create("monospace", Typeface.NORMAL)
         }
         val close = TextView(this).apply {
             text = "✕"
-            setTextColor(0x8CEBEBF5.toInt())
+            setTextColor(0xFF5F6368.toInt())
             textSize = 14f
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(4), dp(2), dp(4))
@@ -250,7 +250,7 @@ class HudService : Service() {
         val openApp = TextView(this).apply {
             text = "↩"
             contentDescription = "返回更漏"
-            setTextColor(0xCCEBEBF5.toInt())
+            setTextColor(0xFF5F6368.toInt())
             textSize = 14f
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(4), dp(6), dp(4))
@@ -265,16 +265,16 @@ class HudService : Service() {
         topRow.addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
         val status = TextView(this).apply {
-            setTextColor(0xFF8E8E93.toInt())
+            setTextColor(0xFF5F6368.toInt())
             textSize = 11f
         }
         val info = TextView(this).apply {
-            setTextColor(0xB3EBEBF5.toInt())
+            setTextColor(0xFF5F6368.toInt())
             textSize = 11f
             setLineSpacing(dp(2).toFloat(), 1f)
         }
         val target = TextView(this).apply {
-            setTextColor(0xF2FFFFFF.toInt())
+            setTextColor(0xFF1F1F1F.toInt())
             textSize = 11f
             setLineSpacing(dp(2).toFloat(), 1f)
             setPadding(0, dp(6), 0, 0)
@@ -410,9 +410,9 @@ class HudService : Service() {
             text = label
             textSize = 13f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            letterSpacing = 0.05f
+            letterSpacing = 0.02f
             isAllCaps = false
-            setTextColor(0xFFF2FAFC.toInt())
+            setTextColor(if (primary) 0xFFFFFFFF.toInt() else 0xFF1F1F1F.toInt())
             setBackgroundResource(if (primary) R.drawable.bg_hud_btn_primary else R.drawable.bg_hud_btn_secondary)
             minWidth = 0
             minimumWidth = 0
@@ -485,14 +485,14 @@ class HudService : Service() {
     }
 
     private fun statusColor(): Int = when {
-        running -> 0xFF6CD9CF.toInt()
-        statusLine.startsWith("已执行") -> 0xFF9AD9EB.toInt()
+        running -> 0xFF1A73E8.toInt()
+        statusLine.startsWith("已执行") -> 0xFF1E8E3E.toInt()
         statusLine.contains("失败") ||
             statusLine.contains("拒绝") ||
             statusLine.contains("未连接") ||
             statusLine.contains("错误") ||
-            statusLine.contains("缺少") -> 0xFFD97C7C.toInt()
-        else -> 0xFF8CA6B3.toInt()
+            statusLine.contains("缺少") -> 0xFFD93025.toInt()
+        else -> 0xFF5F6368.toInt()
     }
 
     private fun buildInfo(): String {
@@ -534,7 +534,7 @@ class HudService : Service() {
         val current = TimeUtils.parse(prefs.target) ?: LocalTime.of(12, 0)
 
         val scrim = FrameLayout(this).apply {
-            setBackgroundColor(0x660F202B.toInt())
+            setBackgroundColor(0x66000000.toInt())
             isClickable = true
             isFocusable = true
             isFocusableInTouchMode = true
@@ -551,15 +551,15 @@ class HudService : Service() {
         val title = TextView(this).apply {
             text = "时间与延时"
             textSize = 16f
-            setTextColor(0xFF1C2F3A.toInt())
+            setTextColor(0xFF1F1F1F.toInt())
             gravity = Gravity.CENTER
-            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         }
 
         fun unit(label: String): TextView = TextView(this).apply {
             text = label
             textSize = 12f
-            setTextColor(0xFF617D8C.toInt())
+            setTextColor(0xFF5F6368.toInt())
             gravity = Gravity.CENTER
             setPadding(dp(5), 0, dp(5), 0)
         }
@@ -588,7 +588,7 @@ class HudService : Service() {
         pickerRow.addView(unit("秒"))
 
         val divider = View(this).apply {
-            setBackgroundColor(0xFFD3E2E9.toInt())
+            setBackgroundColor(0xFFDDE3EA.toInt())
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).apply {
                 topMargin = dp(6)
             }
@@ -598,8 +598,8 @@ class HudService : Service() {
             inputType = InputType.TYPE_CLASS_NUMBER
             textSize = 16f
             gravity = Gravity.CENTER
-            typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
-            setTextColor(0xFF1C2F3A.toInt())
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(0xFF1F1F1F.toInt())
             setBackgroundResource(R.drawable.bg_pill)
             setPadding(dp(8), dp(4), dp(8), dp(4))
             maxLines = 1
@@ -610,14 +610,14 @@ class HudService : Service() {
         val delayLabel = TextView(this).apply {
             text = "延时"
             textSize = 15f
-            typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
-            setTextColor(0xFF1C2F3A.toInt())
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(0xFF1F1F1F.toInt())
         }
         val msLabel = TextView(this).apply {
             text = "ms"
             textSize = 13f
-            typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
-            setTextColor(0xFF617D8C.toInt())
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            setTextColor(0xFF5F6368.toInt())
             setPadding(dp(6), 0, 0, 0)
         }
         val delayRow = LinearLayout(this).apply {
@@ -697,10 +697,10 @@ class HudService : Service() {
     private fun sheetButton(label: String, primary: Boolean, onClick: () -> Unit): TextView =
         TextView(this).apply {
             text = label
-            textSize = 16f
+            textSize = 15f
             gravity = Gravity.CENTER
-            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-            setTextColor(if (primary) 0xFF2D6878.toInt() else 0xFF617D8C.toInt())
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(if (primary) 0xFF1A73E8.toInt() else 0xFF5F6368.toInt())
             isClickable = true
             setOnClickListener { onClick() }
         }
@@ -1026,12 +1026,12 @@ class HudService : Service() {
     /** 拾取到的坐标上画一枚霜青灵环，明暗背景下皆清晰可见 */
     private inner class MarkerView(context: Context) : View(context) {
         private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0x80102530.toInt()
+            color = 0x33000000
             style = Paint.Style.STROKE
             strokeWidth = 3.2f * resources.displayMetrics.density
         }
         private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF5CD0DF.toInt()
+            color = 0xFF1A73E8.toInt()
             style = Paint.Style.STROKE
             strokeWidth = 1.6f * resources.displayMetrics.density
         }

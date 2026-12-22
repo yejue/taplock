@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <com.example.tapclock.MistBackgroundView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+    android:layout_height="match_parent"
+    android:background="@color/ios_bg">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -20,47 +17,32 @@
             android:orientation="vertical"
             android:paddingBottom="60dp">
 
-            <ImageView
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:layout_marginTop="96dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_cloud_mini" />
-
-            <TextView
-                style="@style/LargeTitle"
-                android:layout_marginTop="8dp"
-                android:text="更漏" />
-
-            <TextView
-                style="@style/Subtitle"
-                android:layout_marginTop="8dp"
-                android:text="云深处 · 轻叩玄契" />
-
-            <LinearLayout
-                style="@style/SectionTagRow"
-                android:layout_marginStart="0dp"
-                android:layout_marginTop="42dp">
-                <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginEnd="5dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_spring_mini" />
-                <TextView
-                    style="@style/SectionHeader"
-                    android:text="玄 契" />
-            </LinearLayout>
-
             <LinearLayout
                 style="@style/Card"
-                android:layout_marginTop="2dp">
+                android:layout_marginTop="96dp"
+                android:gravity="center_horizontal"
+                android:paddingStart="24dp"
+                android:paddingTop="28dp"
+                android:paddingEnd="24dp"
+                android:paddingBottom="24dp">
+
+                <TextView style="@style/BrandSealLarge" />
+
+                <TextView
+                    style="@style/LargeTitle"
+                    android:layout_marginTop="14dp"
+                    android:text="更漏" />
+
+                <TextView
+                    style="@style/Subtitle"
+                    android:layout_marginTop="6dp"
+                    android:text="请输入玄契以启用应用" />
 
                 <EditText
                     android:id="@+id/etCode"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="14dp"
+                    android:layout_marginTop="22dp"
                     android:background="@drawable/bg_pill"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center"
@@ -70,27 +52,24 @@
                     android:padding="14dp"
                     android:singleLine="true"
                     android:textColor="@color/ios_label"
-                    android:textSize="16sp" />
+                    android:textSize="15sp" />
+
+                <Button
+                    android:id="@+id/btnActivate"
+                    style="@style/PrimaryButton"
+                    android:layout_marginTop="18dp"
+                    android:text="验证玄契" />
+
+                <TextView
+                    android:id="@+id/tvStatus"
+                    style="@style/Note"
+                    android:layout_marginStart="0dp"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginEnd="0dp"
+                    android:gravity="center"
+                    android:text="" />
 
             </LinearLayout>
-
-            <Button
-                android:id="@+id/btnActivate"
-                style="@style/PrimaryButton"
-                android:layout_width="match_parent"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginTop="24dp"
-                android:text="推云入山" />
-
-            <TextView
-                android:id="@+id/tvStatus"
-                style="@style/Note"
-                android:layout_width="wrap_content"
-                android:layout_marginStart="30dp"
-                android:layout_marginEnd="30dp"
-                android:gravity="center"
-                android:text="" />
 
         </LinearLayout>
     </ScrollView>
