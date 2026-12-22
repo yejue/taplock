@@ -443,6 +443,44 @@
                 <View style="@style/Separator" />
 
                 <LinearLayout
+                    android:id="@+id/rowUploadCfg"
+                    style="@style/Row">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="静默回传" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvUploadCfg"
+                        style="@style/RowValue"
+                        android:text="每 15 分钟" />
+                    <TextView style="@style/Chevron" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="最近回传" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvUploadLast"
+                        style="@style/RowValue"
+                        android:text="未回传" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
                     style="@style/Row"
                     android:clickable="false"
                     android:focusable="false">

@@ -2,6 +2,7 @@ package com.example.tapclock
 
 import android.content.Context
 import android.os.Build
+import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -114,6 +115,30 @@ object TestRecordStore {
     }
 
     @Synchronized
+    fun buildPayload(context: Context, extra: JSONObject? = null): JSONObject {
+        init(context)
+        val app = context.applicationContext
+        val list = ArrayList(records)
+        val arr = JSONArray()
+        list.forEach { arr.put(recordToJson(it)) }
+        return JSONObject().apply {
+            put("app", "更漏")
+            put("version", appVersion(app))
+            put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
+            put("android", Build.VERSION.RELEASE)
+            put("deviceId", androidId(app))
+            put("name", deviceName(app))
+            put("exportedAt", formatTime(System.currentTimeMillis()))
+            put("count", list.size)
+            put("settings", settingsJson(app))
+            put("clock", clockJson(app))
+            put("records", arr)
+            put("systemLog", AppLog.snapshotJson(app))
+            if (extra != null) put("extra", extra)
+        }
+    }
+
+    @Synchronized
     fun export(context: Context): File? {
         init(context)
         val list = ArrayList(records)
@@ -144,6 +169,23 @@ object TestRecordStore {
             file
         } catch (e: Exception) {
             null
+        }
+    }
+
+    private fun androidId(context: Context): String {
+        return try {
+            Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: ""
+        } catch (e: Exception) {
+            ""
+        }
+    }
+
+    private fun deviceName(context: Context): String {
+        return try {
+            val globalName = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
+            if (!globalName.isNullOrBlank()) globalName else Build.MODEL
+        } catch (e: Exception) {
+            Build.MODEL
         }
     }
 

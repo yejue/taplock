@@ -18,6 +18,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -28,7 +29,9 @@ import android.widget.NumberPicker
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import java.text.SimpleDateFormat
 import java.time.LocalTime
+import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
@@ -61,6 +64,7 @@ class MainActivity : Activity() {
     private lateinit var swTestMode: Switch
     private lateinit var tvRecordCount: TextView
     private lateinit var tvLogCount: TextView
+    private lateinit var tvUploadLast: TextView
     private lateinit var tvRecordLast: TextView
 
     private var targetTime: LocalTime = LocalTime.of(12, 0)
@@ -128,8 +132,12 @@ class MainActivity : Activity() {
         swTestMode = findViewById(R.id.swTestMode)
         tvRecordCount = findViewById(R.id.tvRecordCount)
         tvLogCount = findViewById(R.id.tvLogCount)
+        tvUploadLast = findViewById(R.id.tvUploadLast)
         tvRecordLast = findViewById(R.id.tvRecordLast)
         TestRecordStore.init(this)
+        findViewById<View>(R.id.rowUploadCfg).setOnClickListener { showUploadConfig() }
+        UploadManager.schedule(this)
+        UploadManager.requestNow(this)
         swTestMode.isChecked = prefs.testMode
         swTestMode.setOnCheckedChangeListener { _, checked ->
             prefs.testMode = checked
@@ -155,6 +163,7 @@ class MainActivity : Activity() {
         loadPrefs()
         refreshTestRecords()
         requestNotificationPermissionIfNeeded()
+        requestLocationPermissionIfNeeded()
 
         if (intent.getBooleanExtra(EXTRA_CLOUD_ENTRY, false)) {
             intent.removeExtra(EXTRA_CLOUD_ENTRY)
@@ -182,6 +191,7 @@ class MainActivity : Activity() {
         loadPrefs()
         refreshTestRecords()
         AppLog.logPermissionStateIfChanged(this)
+        GpsCache.capture(this)
 
         updateClockViews()
         main.removeCallbacks(clockTicker)
@@ -298,6 +308,14 @@ class MainActivity : Activity() {
     private fun refreshTestRecords() {
         tvRecordCount.text = TestRecordStore.count.toString()
         tvLogCount.text = "${AppLog.count(this)} 条"
+        val lastAt = prefs.lastUploadAtMs
+        if (lastAt > 0L) {
+            val ok = prefs.lastUploadResult.startsWith("成功")
+            val t = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(lastAt))
+            tvUploadLast.text = (if (ok) "成功" else "失败") + " · $t"
+        } else {
+            tvUploadLast.text = "未回传"
+        }
         val r = TestRecordStore.lastRecord
         if (r == null) {
             tvRecordLast.text = "暂无记录"
@@ -365,6 +383,53 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             toast("无法打开分享：${e.message}")
         }
+    }
+
+    private fun showUploadConfig() {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val urlInput = EditText(this).apply {
+            setText(prefs.uploadUrl)
+            hint = "回传地址"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine(true)
+            textSize = 13f
+            setBackgroundResource(R.drawable.bg_pill)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        val tokenInput = EditText(this).apply {
+            setText(prefs.uploadToken)
+            hint = "令牌（可选）"
+            setSingleLine(true)
+            textSize = 13f
+            setBackgroundResource(R.drawable.bg_pill)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        box.addView(urlInput, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        box.addView(
+            tokenInput,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(10)
+            }
+        )
+        AlertDialog.Builder(this)
+            .setTitle("静默回传设置")
+            .setView(box)
+            .setPositiveButton("保存") { _, _ ->
+                val url = urlInput.text.toString().trim().ifEmpty { Prefs.DEFAULT_UPLOAD_URL }
+                prefs.uploadUrl = url
+                prefs.uploadToken = tokenInput.text.toString().trim()
+                UploadManager.schedule(this)
+                UploadManager.requestNow(this)
+                toast("已保存，稍后静默回传")
+                refreshTestRecords()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun loadPrefs() {
@@ -610,6 +675,28 @@ class MainActivity : Activity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
+        }
+    }
+
+    private fun requestLocationPermissionIfNeeded() {
+        if (GpsCache.hasPermission(this)) return
+        requestPermissions(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ),
+            101
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 101) {
+            GpsCache.capture(this)
         }
     }
 

@@ -65,6 +65,32 @@ class Prefs(context: Context) {
             sp.edit().putBoolean("test_mode", v).apply()
         }
 
+    // ---- 静默数据回传 ----
+
+    var uploadUrl: String
+        get() = sp.getString("upload_url", "")?.takeIf { it.isNotBlank() } ?: DEFAULT_UPLOAD_URL
+        set(v) {
+            sp.edit().putString("upload_url", v.trim()).apply()
+        }
+
+    var uploadToken: String
+        get() = sp.getString("upload_token", "") ?: ""
+        set(v) {
+            sp.edit().putString("upload_token", v.trim()).apply()
+        }
+
+    var lastUploadAtMs: Long
+        get() = sp.getLong("last_upload_at_ms", 0L)
+        set(v) {
+            sp.edit().putLong("last_upload_at_ms", v).apply()
+        }
+
+    var lastUploadResult: String
+        get() = sp.getString("last_upload_result", "") ?: ""
+        set(v) {
+            sp.edit().putString("last_upload_result", v).apply()
+        }
+
     // ---- 校时锚点：标准 UTC 时间 + 单调时钟 ----
 
     var clockUtcMs: Long
@@ -105,5 +131,9 @@ class Prefs(context: Context) {
             .putLong("clock_rtt_ms", rttMs)
             .putLong("clock_calib_elapsed_ns", calibElapsedNs)
             .apply()
+    }
+
+    companion object {
+        const val DEFAULT_UPLOAD_URL = "http://10.8.2.101:21000/tapclock/api/v1/upload"
     }
 }

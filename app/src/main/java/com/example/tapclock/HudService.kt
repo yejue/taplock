@@ -953,6 +953,7 @@ class HudService : Service() {
             "success=$success target=${attempt.target} delay=${attempt.delayMs}ms " +
                 "time=${ClockSync.formatTime(attempt.actualTimeMs)} temp=${attempt.tempC ?: "NA"}C"
         )
+        UploadManager.requestNow(this)
         statusLine = "已执行 " + ClockSync.formatTime(attempt.actualTimeMs) + if (success) " · √" else " · x"
         verdictRow?.visibility = View.GONE
         updateHud()
