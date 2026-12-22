@@ -12,13 +12,13 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * 极简的文件分享 Provider：把 cacheDir/exports 下的导出文件通过 content:// 提供给微信等应用。
+ * 极简的文件分享 Provider：把 cacheDir/exports 与 cacheDir/updates 下的文件通过 content:// 提供给其他应用。
  */
 class ExportFileProvider : ContentProvider() {
 
     companion object {
         const val AUTHORITY = "com.example.tapclock.export"
-        private const val EXPORT_DIR = "exports"
+        private val SUPPORTED_DIRS = listOf("exports", "updates")
 
         fun uriFor(file: File): Uri =
             Uri.Builder()
@@ -30,7 +30,12 @@ class ExportFileProvider : ContentProvider() {
 
     override fun onCreate(): Boolean = true
 
-    override fun getType(uri: Uri): String = "application/json"
+    override fun getType(uri: Uri): String =
+        if (uri.toString().endsWith(".apk", ignoreCase = true)) {
+            "application/vnd.android.package-archive"
+        } else {
+            "application/json"
+        }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val file = fileFor(uri) ?: throw FileNotFoundException(uri.toString())
@@ -71,8 +76,10 @@ class ExportFileProvider : ContentProvider() {
         val ctx: Context = context ?: return null
         val name = uri.lastPathSegment ?: return null
         if (name.contains("/") || name.contains("..")) return null
-        val dir = File(ctx.cacheDir, EXPORT_DIR)
-        val f = File(dir, name)
-        return if (f.exists()) f else null
+        for (dirName in SUPPORTED_DIRS) {
+            val f = File(File(ctx.cacheDir, dirName), name)
+            if (f.exists()) return f
+        }
+        return null
     }
 }

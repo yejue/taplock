@@ -401,6 +401,105 @@
                     android:src="@drawable/ic_cloud_mini" />
                 <TextView
                     style="@style/SectionHeader"
+                    android:text="版本更新" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="当前版本" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvVersionCurrent"
+                        style="@style/RowValue"
+                        android:text="—" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="最新版本" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <TextView
+                        android:id="@+id/tvVersionLatest"
+                        style="@style/RowValue"
+                        android:text="—" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <TextView
+                    android:id="@+id/tvUpdateStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="18dp"
+                    android:layout_marginBottom="4dp"
+                    android:lineSpacingExtra="4dp"
+                    android:text="点击「检查更新」获取最新版本"
+                    android:textColor="@color/ios_secondary"
+                    android:textSize="11.5sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginBottom="10dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnCheckUpdate"
+                        style="@style/SecondaryButton"
+                        android:layout_width="0dp"
+                        android:layout_marginStart="0dp"
+                        android:layout_marginTop="0dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:text="检查更新" />
+
+                    <Button
+                        android:id="@+id/btnDoUpdate"
+                        style="@style/SecondaryButton"
+                        android:layout_width="0dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="0dp"
+                        android:layout_marginEnd="0dp"
+                        android:layout_weight="1"
+                        android:enabled="false"
+                        android:text="立即更新" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <LinearLayout style="@style/SectionTagRow">
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_cloud_mini" />
+                <TextView
+                    style="@style/SectionHeader"
                     android:text="测试记录" />
             </LinearLayout>
 

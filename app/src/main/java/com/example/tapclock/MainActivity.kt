@@ -66,6 +66,15 @@ class MainActivity : Activity() {
     private lateinit var tvLogCount: TextView
     private lateinit var tvUploadLast: TextView
     private lateinit var tvRecordLast: TextView
+    private lateinit var tvVersionCurrent: TextView
+    private lateinit var tvVersionLatest: TextView
+    private lateinit var tvUpdateStatus: TextView
+    private lateinit var btnCheckUpdate: Button
+    private lateinit var btnDoUpdate: Button
+
+    private var pendingUpdate: AppUpdater.Info? = null
+    private var checkingUpdate = false
+    private var downloadingUpdate = false
 
     private var targetTime: LocalTime = LocalTime.of(12, 0)
     private var actionIndex = 0
@@ -138,6 +147,15 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.rowUploadCfg).setOnClickListener { showUploadConfig() }
         UploadManager.schedule(this)
         UploadManager.requestNow(this)
+        tvVersionCurrent = findViewById(R.id.tvVersionCurrent)
+        tvVersionLatest = findViewById(R.id.tvVersionLatest)
+        tvUpdateStatus = findViewById(R.id.tvUpdateStatus)
+        btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
+        btnDoUpdate = findViewById(R.id.btnDoUpdate)
+        tvVersionCurrent.text = "${AppUpdater.currentVersionName(this)} (${AppUpdater.currentVersionCode(this)})"
+        btnDoUpdate.isEnabled = false
+        btnCheckUpdate.setOnClickListener { checkUpdate() }
+        btnDoUpdate.setOnClickListener { startUpdate() }
         swTestMode.isChecked = prefs.testMode
         swTestMode.setOnCheckedChangeListener { _, checked ->
             prefs.testMode = checked
@@ -303,6 +321,79 @@ class MainActivity : Activity() {
             s < 3600L -> "${s / 60L} 分钟前"
             else -> "${s / 3600L} 小时前"
         }
+    }
+
+    private fun checkUpdate() {
+        if (checkingUpdate || downloadingUpdate) return
+        checkingUpdate = true
+        btnCheckUpdate.isEnabled = false
+        btnDoUpdate.isEnabled = false
+        tvUpdateStatus.text = "正在检查更新…"
+        Thread({
+            val result = AppUpdater.check(this)
+            main.post {
+                checkingUpdate = false
+                btnCheckUpdate.isEnabled = true
+                val info = result.info
+                if (!result.ok || info == null) {
+                    pendingUpdate = null
+                    tvVersionLatest.text = "—"
+                    tvUpdateStatus.text = result.message
+                    btnDoUpdate.isEnabled = false
+                    toast(result.message)
+                    return@post
+                }
+                tvVersionLatest.text = "${info.versionName} (${info.versionCode})"
+                if (AppUpdater.hasUpdate(this, info)) {
+                    pendingUpdate = info
+                    btnDoUpdate.isEnabled = true
+                    val size = if (info.size > 0) String.format(Locale.US, "%.1f MB", info.size / 1024.0 / 1024.0) else ""
+                    val notes = info.notes.ifBlank { "无更新说明" }
+                    tvUpdateStatus.text = "发现新版本 ${info.versionName}${if (size.isNotEmpty()) " · $size" else ""}\n$notes"
+                    toast("发现新版本 ${info.versionName}")
+                } else {
+                    pendingUpdate = null
+                    btnDoUpdate.isEnabled = false
+                    tvUpdateStatus.text = "已是最新版本"
+                    toast("已是最新版本")
+                }
+            }
+        }, "genglou-check-update").start()
+    }
+
+    private fun startUpdate() {
+        val info = pendingUpdate
+        if (info == null) {
+            toast("请先检查更新")
+            return
+        }
+        if (downloadingUpdate || checkingUpdate) return
+        downloadingUpdate = true
+        btnCheckUpdate.isEnabled = false
+        btnDoUpdate.isEnabled = false
+        tvUpdateStatus.text = "正在下载 ${info.versionName}…"
+        Thread({
+            val result = AppUpdater.download(this, info)
+            main.post {
+                downloadingUpdate = false
+                btnCheckUpdate.isEnabled = true
+                if (!result.ok || result.file == null) {
+                    tvUpdateStatus.text = result.message
+                    btnDoUpdate.isEnabled = true
+                    toast(result.message)
+                    return@post
+                }
+                tvUpdateStatus.text = "下载完成，准备安装…"
+                val err = AppUpdater.install(this, result.file)
+                if (err != null) {
+                    tvUpdateStatus.text = err
+                    btnDoUpdate.isEnabled = true
+                    toast(err)
+                } else {
+                    tvUpdateStatus.text = "已拉起安装，请按系统提示完成更新"
+                }
+            }
+        }, "genglou-download-update").start()
     }
 
     private fun refreshTestRecords() {
