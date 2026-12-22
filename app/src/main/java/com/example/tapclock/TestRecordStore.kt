@@ -27,6 +27,7 @@ object TestRecordStore {
         val actualTimeMs: Long,
         val actualTime: String,
         val tempC: Float?,
+        val networkSpeed: String?,
         val success: Boolean,
         val recordedAtMs: Long
     )
@@ -75,6 +76,7 @@ object TestRecordStore {
         delayMs: Long,
         actualTimeMs: Long,
         tempC: Float?,
+        networkSpeed: String?,
         success: Boolean
     ) {
         init(context)
@@ -87,6 +89,7 @@ object TestRecordStore {
             actualTimeMs = actualTimeMs,
             actualTime = formatTime(actualTimeMs),
             tempC = tempC,
+            networkSpeed = networkSpeed,
             success = success,
             recordedAtMs = now
         )
@@ -196,6 +199,7 @@ object TestRecordStore {
         put("actualTime", r.actualTime)
         put("actualTimeMs", r.actualTimeMs)
         put("tempC", r.tempC?.toDouble() ?: JSONObject.NULL)
+        put("networkSpeed", r.networkSpeed ?: JSONObject.NULL)
         put("success", r.success)
         put("recordedAt", formatTime(r.recordedAtMs))
     }
@@ -205,6 +209,11 @@ object TestRecordStore {
         val actualTimeMs = o.optLong("actualTimeMs", 0L)
         if (id <= 0 || actualTimeMs <= 0L) return null
         val temp = if (o.has("tempC") && !o.isNull("tempC")) o.optDouble("tempC").toFloat() else null
+        val netSpeed = if (o.has("networkSpeed") && !o.isNull("networkSpeed")) {
+            o.optString("networkSpeed").takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
         return Record(
             id = id,
             target = o.optString("target", ""),
@@ -212,6 +221,7 @@ object TestRecordStore {
             actualTimeMs = actualTimeMs,
             actualTime = o.optString("actualTime", formatTime(actualTimeMs)),
             tempC = temp,
+            networkSpeed = netSpeed,
             success = o.optBoolean("success", false),
             recordedAtMs = 0L
         )

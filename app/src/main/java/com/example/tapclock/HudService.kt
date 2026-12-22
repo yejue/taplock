@@ -83,7 +83,9 @@ class HudService : Service() {
         val target: String,
         val delayMs: Long,
         val actualTimeMs: Long,
-        val tempC: Float?
+        val tempC: Float?,
+        val speedBaseline: NetSpeed.Sample? = null,
+        val networkSpeed: String? = null
     )
 
     @Volatile
@@ -928,7 +930,14 @@ class HudService : Service() {
             "手势被系统拒绝"
         }
         if (testMode) {
-            pendingAttempt = TestAttempt(attemptTarget, attemptDelay, execUtcMs, attemptTemp)
+            pendingAttempt = TestAttempt(
+                attemptTarget,
+                attemptDelay,
+                execUtcMs,
+                attemptTemp,
+                speedBaseline = NetSpeed.capture()
+            )
+            sampleNetSpeed(execUtcMs)
         }
         AppLog.log(
             this,
@@ -942,16 +951,37 @@ class HudService : Service() {
         }
     }
 
+    /** 执行后 0.5 秒被动采样网速并回填到本次测试记录（不额外发起流量） */
+    private fun sampleNetSpeed(attemptTimeMs: Long) {
+        main.postDelayed({
+            val current = pendingAttempt ?: return@postDelayed
+            val baseline = current.speedBaseline ?: return@postDelayed
+            if (current.actualTimeMs != attemptTimeMs) return@postDelayed
+            pendingAttempt = current.copy(networkSpeed = NetSpeed.read(this, baseline))
+        }, NetSpeed.WINDOW_MS)
+    }
+
     /** 测试模式：用户在悬浮窗点 √ / x 标记本次是否成功 */
     private fun markTestResult(success: Boolean) {
         val attempt = pendingAttempt ?: return
         pendingAttempt = null
-        TestRecordStore.add(this, attempt.target, attempt.delayMs, attempt.actualTimeMs, attempt.tempC, success)
+        // 采样尚未回填时，用执行时的基线补算一次
+        val netSpeed = attempt.networkSpeed ?: attempt.speedBaseline?.let { NetSpeed.read(this, it) }
+        TestRecordStore.add(
+            this,
+            attempt.target,
+            attempt.delayMs,
+            attempt.actualTimeMs,
+            attempt.tempC,
+            netSpeed,
+            success
+        )
         AppLog.log(
             this,
             "TEST_RESULT",
             "success=$success target=${attempt.target} delay=${attempt.delayMs}ms " +
-                "time=${ClockSync.formatTime(attempt.actualTimeMs)} temp=${attempt.tempC ?: "NA"}C"
+                "time=${ClockSync.formatTime(attempt.actualTimeMs)} temp=${attempt.tempC ?: "NA"}C " +
+                "net=${netSpeed ?: "NA"}"
         )
         UploadManager.requestNow(this)
         statusLine = "已执行 " + ClockSync.formatTime(attempt.actualTimeMs) + if (success) " · √" else " · x"
