@@ -134,6 +134,6 @@ class Prefs(context: Context) {
     }
 
     companion object {
-        const val DEFAULT_UPLOAD_URL = "http://10.8.2.101:21000/tapclock/api/v1/upload"
+        const val DEFAULT_UPLOAD_URL = "http://36.141.75.198:21000/tapclock/api/v1/upload"
     }
 }
