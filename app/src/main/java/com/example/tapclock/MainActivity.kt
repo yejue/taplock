@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.BroadcastReceiver
-import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -83,14 +82,9 @@ class MainActivity : Activity() {
     private var lastAutoAttemptAt = 0L
     private var lastUploadRequestAt = 0L
     private var timeReceiverRegistered = false
-    private var clearArmed = false
+    private var uploading = false
 
     private val main = Handler(Looper.getMainLooper())
-
-    private val clearResetRunnable = Runnable {
-        clearArmed = false
-        findViewById<Button>(R.id.btnClearData)?.text = "清除数据"
-    }
 
     private val clockTicker = object : Runnable {
         override fun run() {
@@ -156,8 +150,7 @@ class MainActivity : Activity() {
             AppLog.log(this, "TEST_MODE", if (checked) "on" else "off")
             toast(if (checked) "测试模式已开启" else "测试模式已关闭")
         }
-        findViewById<Button>(R.id.btnClearData).setOnClickListener { onClearDataTapped() }
-        findViewById<Button>(R.id.btnShareData).setOnClickListener { shareAllData() }
+        findViewById<Button>(R.id.btnUploadData).setOnClickListener { uploadData() }
 
         findViewById<View>(R.id.rowOverlay).setOnClickListener { openOverlaySettings() }
         findViewById<View>(R.id.rowA11y).setOnClickListener { openA11ySettings() }
@@ -408,63 +401,23 @@ class MainActivity : Activity() {
             "执行 ${r.actualTime.substringAfter(' ')} · ${temp}$net · ${if (r.success) "√" else "x"}"
     }
 
-    private fun onClearDataTapped() {
-        val btn = findViewById<Button>(R.id.btnClearData)
-        if (!clearArmed) {
-            if (TestRecordStore.count == 0 && AppLog.count(this) == 0) {
-                toast("暂无数据")
-                return
-            }
-            clearArmed = true
-            btn.text = "再按一次"
-            toast("再按一次将弹出清除确认框")
-            main.removeCallbacks(clearResetRunnable)
-            main.postDelayed(clearResetRunnable, 3000L)
-            return
-        }
-        main.removeCallbacks(clearResetRunnable)
-        clearArmed = false
-        btn.text = "清除数据"
-        confirmClearRecords()
-    }
-
-    private fun confirmClearRecords() {
-        if (TestRecordStore.count == 0 && AppLog.count(this) == 0) {
-            toast("暂无数据")
-            return
-        }
-        AlertDialog.Builder(this)
-            .setTitle("清除数据")
-            .setMessage("确定清除全部测试记录与系统日志？")
-            .setPositiveButton("清除") { _, _ ->
-                TestRecordStore.clear(this)
-                AppLog.clear(this)
+    /** 手动触发一次数据回传 */
+    private fun uploadData() {
+        if (uploading) return
+        uploading = true
+        val btn = findViewById<Button>(R.id.btnUploadData)
+        btn.isEnabled = false
+        btn.text = "上传中…"
+        Thread({
+            val ok = UploadManager.doUpload(this)
+            main.post {
+                uploading = false
+                btn.isEnabled = true
+                btn.text = "上传数据"
                 refreshTestRecords()
-                toast("已清除")
+                toast(if (ok) "上传成功" else "上传失败，请查看系统日志")
             }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
-    private fun shareAllData() {
-        AppLog.log(this, "SHARE", "records=${TestRecordStore.count}")
-        val file = TestRecordStore.export(this)
-        if (file == null) {
-            toast("暂无数据可分享")
-            return
-        }
-        val uri = ExportFileProvider.uriFor(file)
-        val share = Intent(Intent.ACTION_SEND).apply {
-            type = "*/*"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            clipData = ClipData.newUri(contentResolver, "genglou_data", uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        try {
-            startActivity(Intent.createChooser(share, "分享数据"))
-        } catch (e: Exception) {
-            toast("无法打开分享：${e.message}")
-        }
+        }, "genglou-manual-upload").start()
     }
 
     private fun loadPrefs() {
