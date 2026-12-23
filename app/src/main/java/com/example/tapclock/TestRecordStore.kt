@@ -28,6 +28,8 @@ object TestRecordStore {
         val actualTime: String,
         val tempC: Float?,
         val networkSpeed: String?,
+        val networkType: String?,
+        val networkName: String?,
         val success: Boolean,
         val recordedAtMs: Long
     )
@@ -77,6 +79,8 @@ object TestRecordStore {
         actualTimeMs: Long,
         tempC: Float?,
         networkSpeed: String?,
+        networkType: String?,
+        networkName: String?,
         success: Boolean
     ) {
         init(context)
@@ -90,6 +94,8 @@ object TestRecordStore {
             actualTime = formatTime(actualTimeMs),
             tempC = tempC,
             networkSpeed = networkSpeed,
+            networkType = networkType,
+            networkName = networkName,
             success = success,
             recordedAtMs = now
         )
@@ -200,6 +206,8 @@ object TestRecordStore {
         put("actualTimeMs", r.actualTimeMs)
         put("tempC", r.tempC?.toDouble() ?: JSONObject.NULL)
         put("networkSpeed", r.networkSpeed ?: JSONObject.NULL)
+        put("networkType", r.networkType ?: JSONObject.NULL)
+        put("networkName", r.networkName ?: JSONObject.NULL)
         put("success", r.success)
         put("recordedAt", formatTime(r.recordedAtMs))
     }
@@ -214,6 +222,16 @@ object TestRecordStore {
         } else {
             null
         }
+        val netType = if (o.has("networkType") && !o.isNull("networkType")) {
+            o.optString("networkType").takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
+        val netName = if (o.has("networkName") && !o.isNull("networkName")) {
+            o.optString("networkName").takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
         return Record(
             id = id,
             target = o.optString("target", ""),
@@ -222,6 +240,8 @@ object TestRecordStore {
             actualTime = o.optString("actualTime", formatTime(actualTimeMs)),
             tempC = temp,
             networkSpeed = netSpeed,
+            networkType = netType,
+            networkName = netName,
             success = o.optBoolean("success", false),
             recordedAtMs = 0L
         )

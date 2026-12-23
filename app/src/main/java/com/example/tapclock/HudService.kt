@@ -85,7 +85,9 @@ class HudService : Service() {
         val actualTimeMs: Long,
         val tempC: Float?,
         val speedBaseline: NetSpeed.Sample? = null,
-        val networkSpeed: String? = null
+        val networkSpeed: String? = null,
+        val networkType: String? = null,
+        val networkName: String? = null
     )
 
     @Volatile
@@ -930,12 +932,16 @@ class HudService : Service() {
             "手势被系统拒绝"
         }
         if (testMode) {
+            // 手势已派发后再采集网络环境，避免影响触发时机
+            val netInfo = NetworkInfo.current(this)
             pendingAttempt = TestAttempt(
                 attemptTarget,
                 attemptDelay,
                 execUtcMs,
                 attemptTemp,
-                speedBaseline = NetSpeed.capture()
+                speedBaseline = NetSpeed.capture(),
+                networkType = netInfo.type,
+                networkName = netInfo.name
             )
             sampleNetSpeed(execUtcMs)
         }
@@ -957,7 +963,7 @@ class HudService : Service() {
             val current = pendingAttempt ?: return@postDelayed
             val baseline = current.speedBaseline ?: return@postDelayed
             if (current.actualTimeMs != attemptTimeMs) return@postDelayed
-            pendingAttempt = current.copy(networkSpeed = NetSpeed.read(this, baseline))
+            pendingAttempt = current.copy(networkSpeed = NetSpeed.read(baseline))
         }, NetSpeed.WINDOW_MS)
     }
 
@@ -966,7 +972,7 @@ class HudService : Service() {
         val attempt = pendingAttempt ?: return
         pendingAttempt = null
         // 采样尚未回填时，用执行时的基线补算一次
-        val netSpeed = attempt.networkSpeed ?: attempt.speedBaseline?.let { NetSpeed.read(this, it) }
+        val netSpeed = attempt.networkSpeed ?: attempt.speedBaseline?.let { NetSpeed.read(it) }
         TestRecordStore.add(
             this,
             attempt.target,
@@ -974,14 +980,17 @@ class HudService : Service() {
             attempt.actualTimeMs,
             attempt.tempC,
             netSpeed,
+            attempt.networkType,
+            attempt.networkName,
             success
         )
+        val netLabel = NetworkInfo.label(attempt.networkType, attempt.networkName)
         AppLog.log(
             this,
             "TEST_RESULT",
             "success=$success target=${attempt.target} delay=${attempt.delayMs}ms " +
                 "time=${ClockSync.formatTime(attempt.actualTimeMs)} temp=${attempt.tempC ?: "NA"}C " +
-                "net=${netSpeed ?: "NA"}"
+                "net=${netLabel ?: "NA"} speed=${netSpeed ?: "NA"}"
         )
         UploadManager.requestNow(this)
         statusLine = "已执行 " + ClockSync.formatTime(attempt.actualTimeMs) + if (success) " · √" else " · x"

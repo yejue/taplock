@@ -396,7 +396,11 @@ class MainActivity : Activity() {
             return
         }
         val temp = r.tempC?.let { String.format(Locale.US, "%.1f℃", it) } ?: "温度未知"
-        val net = r.networkSpeed?.let { " · $it" } ?: ""
+        val netParts = listOfNotNull(
+            NetworkInfo.label(r.networkType, r.networkName),
+            r.networkSpeed
+        )
+        val net = if (netParts.isEmpty()) "" else " · " + netParts.joinToString(" · ")
         tvRecordLast.text = "最近：目标 ${r.target} · 延时 ${r.delayMs}ms\n" +
             "执行 ${r.actualTime.substringAfter(' ')} · ${temp}$net · ${if (r.success) "√" else "x"}"
     }
