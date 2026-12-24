@@ -65,6 +65,55 @@ class Prefs(context: Context) {
             sp.edit().putBoolean("test_mode", v).apply()
         }
 
+    // ---- 回归模型采集 ----
+
+    /** 是否启用回归采集模式（悬浮窗显示 测试/开始） */
+    var regressionEnabled: Boolean
+        get() = sp.getBoolean("reg_enabled", false)
+        set(v) {
+            sp.edit().putBoolean("reg_enabled", v).apply()
+        }
+
+    /** 微信支付密码（6 位数字） */
+    var regPassword: String
+        get() = sp.getString("reg_password", "") ?: ""
+        set(v) {
+            sp.edit().putString("reg_password", v.trim()).apply()
+        }
+
+    /** 起始延迟，默认 750ms */
+    var regStartDelayMs: Long
+        get() = sp.getLong("reg_start_delay_ms", 750L)
+        set(v) {
+            sp.edit().putLong("reg_start_delay_ms", v).apply()
+        }
+
+    /** 每轮成功后的延迟步进，默认 10ms */
+    var regStepMs: Long
+        get() = sp.getLong("reg_step_ms", 10L)
+        set(v) {
+            sp.edit().putLong("reg_step_ms", v).apply()
+        }
+
+    var regPasswordShot: String
+        get() = sp.getString("reg_password_shot", "") ?: ""
+        set(v) {
+            sp.edit().putString("reg_password_shot", v).apply()
+        }
+
+    var regFinishShot: String
+        get() = sp.getString("reg_finish_shot", "") ?: ""
+        set(v) {
+            sp.edit().putString("reg_finish_shot", v).apply()
+        }
+
+    /** 归一化(0..1)点击坐标 JSON：d0..d9 为密码键盘数字键，finish 为完成按钮 */
+    var regPointsJson: String
+        get() = sp.getString("reg_points_json", "") ?: ""
+        set(v) {
+            sp.edit().putString("reg_points_json", v).apply()
+        }
+
     // ---- 静默数据回传 ----
 
     var uploadUrl: String

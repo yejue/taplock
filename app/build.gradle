@@ -10,8 +10,8 @@ android {
         applicationId "com.example.tapclock"
         minSdk 26
         targetSdk 37
-        versionCode 10
-        versionName "0.1.9"
+        versionCode 11
+        versionName "0.1.10"
     }
 
     buildTypes {
@@ -27,6 +27,11 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    // 离线中文文字识别：用于读取微信转账详情页（图5）的转账时间
+    implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
 }
 
 afterEvaluate {

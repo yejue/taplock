@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ios_bg">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="64dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="28dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView style="@style/BrandSeal" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/LargeTitle"
+                        android:text="回归采集" />
+
+                    <TextView
+                        style="@style/Subtitle"
+                        android:layout_marginTop="2dp"
+                        android:text="上传截图并校准点击坐标" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/SectionTagRow">
+                <TextView
+                    style="@style/SectionHeader"
+                    android:text="一键预估（推荐）" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <Button
+                    android:id="@+id/btnEstimateRegression"
+                    style="@style/SecondaryButton"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginBottom="4dp"
+                    android:text="按屏幕尺寸预估坐标" />
+
+                <TextView
+                    android:id="@+id/tvEstimateStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="18dp"
+                    android:layout_marginBottom="12dp"
+                    android:lineSpacingExtra="3dp"
+                    android:text="支付密码页与支付完成页禁止截屏，可直接按屏幕尺寸预估坐标，再在下方示意预览中拖动圆点微调"
+                    android:textColor="@color/ios_secondary"
+                    android:textSize="11.5sp" />
+
+            </LinearLayout>
+
+            <LinearLayout style="@style/SectionTagRow">
+                <TextView
+                    style="@style/SectionHeader"
+                    android:text="密码页（图3）" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <Button
+                    android:id="@+id/btnFullCalPassword"
+                    style="@style/PrimaryButton"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginEnd="16dp"
+                    android:text="全屏校准支付键盘（贴屏）" />
+
+                <Button
+                    android:id="@+id/btnPickPasswordShot"
+                    style="@style/SecondaryButton"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginBottom="4dp"
+                    android:text="上传支付密码页截图（可选）" />
+
+                <TextView
+                    android:id="@+id/tvPasswordShotStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="18dp"
+                    android:lineSpacingExtra="3dp"
+                    android:text="未上传截图时使用屏幕尺寸预估；上传截图后自动识别 0-9 键位置"
+                    android:textColor="@color/ios_secondary"
+                    android:textSize="11.5sp" />
+
+                <com.example.tapclock.CalibrationView
+                    android:id="@+id/cvPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_marginBottom="12dp" />
+
+            </LinearLayout>
+
+            <LinearLayout style="@style/SectionTagRow">
+                <TextView
+                    style="@style/SectionHeader"
+                    android:text="支付完成页（图4）" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <Button
+                    android:id="@+id/btnFullCalFinish"
+                    style="@style/PrimaryButton"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginEnd="16dp"
+                    android:text="全屏校准「完成」按钮（贴屏）" />
+
+                <Button
+                    android:id="@+id/btnPickFinishShot"
+                    style="@style/SecondaryButton"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginBottom="4dp"
+                    android:text="上传支付完成页截图（可选）" />
+
+                <TextView
+                    android:id="@+id/tvFinishShotStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="18dp"
+                    android:lineSpacingExtra="3dp"
+                    android:text="未上传截图时使用屏幕尺寸预估；上传截图后自动识别「完成」按钮位置"
+                    android:textColor="@color/ios_secondary"
+                    android:textSize="11.5sp" />
+
+                <com.example.tapclock.CalibrationView
+                    android:id="@+id/cvFinish"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_marginBottom="12dp" />
+
+            </LinearLayout>
+
+            <LinearLayout style="@style/SectionTagRow">
+                <TextView
+                    style="@style/SectionHeader"
+                    android:text="采集参数" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="支付密码" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <EditText
+                        android:id="@+id/etRegPassword"
+                        style="@style/PillInput"
+                        android:inputType="numberPassword"
+                        android:maxLength="6" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="起始延迟" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <EditText
+                        android:id="@+id/etRegStartDelay"
+                        style="@style/PillInput"
+                        android:hint="750" />
+                    <TextView
+                        style="@style/UnitText"
+                        android:text="ms" />
+                </LinearLayout>
+
+                <View style="@style/Separator" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:clickable="false"
+                    android:focusable="false">
+                    <TextView
+                        style="@style/RowLabel"
+                        android:text="成功步进" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <EditText
+                        android:id="@+id/etRegStep"
+                        style="@style/PillInput"
+                        android:hint="10" />
+                    <TextView
+                        style="@style/UnitText"
+                        android:text="ms" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnSaveRegression"
+                    style="@style/PrimaryButton"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="保存并启用" />
+
+            </LinearLayout>
+
+            <TextView
+                style="@style/Note"
+                android:text="· 图3/图4 为安全页，安卓系统通常禁止截屏；建议用「全屏校准（贴屏）」：全屏 1:1 画出模拟键盘/完成按钮，拖动整体移动、拖右下角圆点缩放，所见位置即实际点击位置。\n· 也可以先用「按屏幕尺寸预估」生成初值，再进全屏校准微调。\n· 若能拿到截图（如另一台设备拍摄后裁剪）仍可上传自动识别；纯黑/纯白截图会自动回退到尺寸预估。" />
+
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

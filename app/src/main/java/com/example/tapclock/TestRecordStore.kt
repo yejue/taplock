@@ -31,7 +31,11 @@ object TestRecordStore {
         val networkType: String?,
         val networkName: String?,
         val success: Boolean,
-        val recordedAtMs: Long
+        val recordedAtMs: Long,
+        val source: String = "normal",
+        val groupId: String? = null,
+        val round: Int? = null,
+        val displayTime: String? = null
     )
 
     @Volatile
@@ -98,6 +102,53 @@ object TestRecordStore {
             networkName = networkName,
             success = success,
             recordedAtMs = now
+        )
+        records.add(record)
+        count = records.size
+        lastRecord = record
+        try {
+            val file = File(app.filesDir, LOG_FILE)
+            file.appendText(recordToJson(record).toString() + "\n")
+        } catch (ex: Exception) {
+            // 忽略
+        }
+    }
+
+    /** 回归采集记录：带组号、轮次与图5显示的转账时间，按组归集上传 */
+    @Synchronized
+    fun addRegression(
+        context: Context,
+        target: String,
+        delayMs: Long,
+        actualTimeMs: Long,
+        tempC: Float?,
+        networkSpeed: String?,
+        networkType: String?,
+        networkName: String?,
+        success: Boolean,
+        groupId: String,
+        round: Int,
+        displayTime: String
+    ) {
+        init(context)
+        val app = context.applicationContext
+        val now = System.currentTimeMillis()
+        val record = Record(
+            id = records.size + 1,
+            target = target,
+            delayMs = delayMs,
+            actualTimeMs = actualTimeMs,
+            actualTime = formatTime(actualTimeMs),
+            tempC = tempC,
+            networkSpeed = networkSpeed,
+            networkType = networkType,
+            networkName = networkName,
+            success = success,
+            recordedAtMs = now,
+            source = "regression",
+            groupId = groupId,
+            round = round,
+            displayTime = displayTime
         )
         records.add(record)
         count = records.size
@@ -210,6 +261,10 @@ object TestRecordStore {
         put("networkName", r.networkName ?: JSONObject.NULL)
         put("success", r.success)
         put("recordedAt", formatTime(r.recordedAtMs))
+        put("source", r.source)
+        put("groupId", r.groupId ?: JSONObject.NULL)
+        put("round", r.round ?: JSONObject.NULL)
+        put("displayTime", r.displayTime ?: JSONObject.NULL)
     }
 
     private fun parseRecord(o: JSONObject): Record? {
@@ -243,7 +298,11 @@ object TestRecordStore {
             networkType = netType,
             networkName = netName,
             success = o.optBoolean("success", false),
-            recordedAtMs = 0L
+            recordedAtMs = 0L,
+            source = o.optString("source", "normal").ifBlank { "normal" },
+            groupId = if (o.has("groupId") && !o.isNull("groupId")) o.optString("groupId").takeIf { it.isNotBlank() } else null,
+            round = if (o.has("round") && !o.isNull("round")) o.optInt("round", 0).takeIf { it > 0 } else null,
+            displayTime = if (o.has("displayTime") && !o.isNull("displayTime")) o.optString("displayTime").takeIf { it.isNotBlank() } else null
         )
     }
 

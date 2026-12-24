@@ -78,6 +78,9 @@ class HudService : Service() {
     private var pickerView: View? = null
     private var timeEditor: View? = null
     private var verdictRow: View? = null
+    private var regTestButton: Button? = null
+    private var regStartButton: Button? = null
+    private var regressionRunner: RegressionRunner? = null
 
     private data class TestAttempt(
         val target: String,
@@ -139,13 +142,13 @@ class HudService : Service() {
 
             ACTION_START -> {
                 showHud()
-                startScheduling()
+                if (!prefs.regressionEnabled) startScheduling()
             }
 
             else -> {
                 if (hud == null) {
                     showHud()
-                    startScheduling()
+                    if (!prefs.regressionEnabled) startScheduling()
                 }
             }
         }
@@ -284,7 +287,7 @@ class HudService : Service() {
             setPadding(0, dp(6), 0, 0)
             isClickable = true
             isFocusable = false
-            setOnClickListener { showTimeEditor() }
+            setOnClickListener { if (!prefs.regressionEnabled) showTimeEditor() }
         }
         clockView = clock
         statusView = status
@@ -292,17 +295,32 @@ class HudService : Service() {
         targetView = target
 
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val pickButton = hudButton("拾取", false) { startPicking() }
-        val action = hudButton("开始", true) { toggleAction() }
-        actionButton = action
-        buttons.addView(
-            pickButton,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) }
-        )
-        buttons.addView(
-            action,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5) }
-        )
+        if (prefs.regressionEnabled) {
+            val testBtn = hudButton("测试", false) { startRegression(true) }
+            val startBtn = hudButton("开始", true) { onRegressionPrimary() }
+            regTestButton = testBtn
+            regStartButton = startBtn
+            buttons.addView(
+                testBtn,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) }
+            )
+            buttons.addView(
+                startBtn,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5) }
+            )
+        } else {
+            val pickButton = hudButton("拾取", false) { startPicking() }
+            val action = hudButton("开始", true) { toggleAction() }
+            actionButton = action
+            buttons.addView(
+                pickButton,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) }
+            )
+            buttons.addView(
+                action,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5) }
+            )
+        }
 
         val verdict = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -339,7 +357,9 @@ class HudService : Service() {
             y = dp(110)
         }
 
-        card.setOnTouchListener(makeDragListener(card, lp) { showTimeEditor() })
+        card.setOnTouchListener(makeDragListener(card, lp) {
+            if (!prefs.regressionEnabled) showTimeEditor()
+        })
 
         try {
             wm.addView(card, lp)
@@ -474,9 +494,72 @@ class HudService : Service() {
         infoView?.text = buildInfo()
         targetView?.text = buildTarget(now)
         if (!prefs.testMode) pendingAttempt = null
-        verdictRow?.visibility = if (prefs.testMode && pendingAttempt != null) View.VISIBLE else View.GONE
+        verdictRow?.visibility =
+            if (!prefs.regressionEnabled && prefs.testMode && pendingAttempt != null) View.VISIBLE else View.GONE
         updateActionButton()
+        updateRegressionButtons()
         markerView?.invalidate()
+    }
+
+    private fun updateRegressionButtons() {
+        if (!prefs.regressionEnabled) return
+        val runner = regressionRunner
+        val isRunning = runner?.running == true
+        regTestButton?.isEnabled = !isRunning
+        regTestButton?.alpha = if (isRunning) 0.45f else 1f
+        val b = regStartButton ?: return
+        val label = if (isRunning) "停止" else "开始"
+        if (b.text.toString() != label) {
+            b.text = label
+            b.setBackgroundResource(if (isRunning) R.drawable.bg_hud_btn_secondary else R.drawable.bg_hud_btn_primary)
+        }
+    }
+
+    private fun onRegressionPrimary() {
+        val runner = regressionRunner
+        if (runner != null && runner.running) {
+            runner.stop()
+            statusLine = "正在停止…"
+            updateHud()
+            return
+        }
+        startRegression(false)
+    }
+
+    private fun startRegression(test: Boolean) {
+        if (ClickAccessibilityService.instance == null) {
+            statusLine = "无障碍服务未连接"
+            updateHud()
+            return
+        }
+        if (!clockSync.calibrated) {
+            statusLine = "时钟未校准"
+            updateHud()
+            return
+        }
+        if (regressionRunner == null) {
+            regressionRunner = RegressionRunner(this, prefs, clockSync) { msg ->
+                main.post {
+                    statusLine = msg
+                    updateHud()
+                }
+            }
+        }
+        // 回归运行时把悬浮窗停靠到左上角，避免遮挡聊天内容、金额与详情页文字（否则会干扰截图识别/OCR）
+        hud?.let { v ->
+            val lp = v.layoutParams as? WindowManager.LayoutParams
+            if (lp != null) {
+                lp.x = dp(6)
+                lp.y = dp(36)
+                try {
+                    wm.updateViewLayout(v, lp)
+                } catch (e: Exception) {
+                    // 忽略
+                }
+            }
+        }
+        regressionRunner?.start(test)
+        updateHud()
     }
 
     private fun updateActionButton() {
@@ -489,17 +572,30 @@ class HudService : Service() {
     }
 
     private fun statusColor(): Int = when {
-        running -> 0xFF1A73E8.toInt()
-        statusLine.startsWith("已执行") -> 0xFF1E8E3E.toInt()
+        running || regressionRunner?.running == true || statusLine.startsWith("第 ") ->
+            0xFF1A73E8.toInt()
+        statusLine.startsWith("已执行") || statusLine.contains("√") -> 0xFF1E8E3E.toInt()
         statusLine.contains("失败") ||
             statusLine.contains("拒绝") ||
             statusLine.contains("未连接") ||
             statusLine.contains("错误") ||
-            statusLine.contains("缺少") -> 0xFFD93025.toInt()
+            statusLine.contains("缺少") ||
+            statusLine.contains("中断") ||
+            statusLine.contains("未校准") ||
+            statusLine.contains("未完成") -> 0xFFD93025.toInt()
         else -> 0xFF5F6368.toInt()
     }
 
     private fun buildInfo(): String {
+        if (prefs.regressionEnabled) {
+            val runner = regressionRunner
+            val delay = runner?.currentDelayMs ?: prefs.regStartDelayMs
+            val sb = StringBuilder("回归采集 · 提前 ").append(delay).append("ms")
+            if (runner != null && runner.currentRound > 0) {
+                sb.append(" · 第 ").append(runner.currentRound).append(" 轮")
+            }
+            return sb.toString()
+        }
         val sb = StringBuilder()
         val action = prefs.action
         sb.append(action.label)
@@ -515,6 +611,10 @@ class HudService : Service() {
     }
 
     private fun buildTarget(now: Long): String {
+        if (prefs.regressionEnabled) {
+            val t = regressionRunner?.currentTargetText.orEmpty()
+            return if (t.isNotEmpty()) "目标 $t" else "目标 进入密码页后自动设定"
+        }
         val t = TimeUtils.parse(prefs.target)
         val timeText = if (t != null) {
             String.format(Locale.US, "%02d:%02d:%02d", t.hour, t.minute, t.second)
@@ -1019,6 +1119,7 @@ class HudService : Service() {
     // ---------------- 清理 ----------------
 
     private fun stopEverything() {
+        regressionRunner?.stop()
         stopScheduling()
         pendingStart = false
         pendingAttempt = null
@@ -1060,6 +1161,8 @@ class HudService : Service() {
         targetView = null
         actionButton = null
         verdictRow = null
+        regTestButton = null
+        regStartButton = null
     }
 
     /** 拾取到的坐标上画一枚霜青灵环，明暗背景下皆清晰可见 */

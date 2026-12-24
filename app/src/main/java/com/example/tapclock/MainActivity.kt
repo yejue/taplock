@@ -58,6 +58,8 @@ class MainActivity : Activity() {
     private lateinit var tvClockAge: TextView
     private lateinit var btnCalibrate: Button
     private lateinit var swTestMode: Switch
+    private lateinit var swRegression: Switch
+    private lateinit var tvRegressionStatus: TextView
     private lateinit var tvRecordCount: TextView
     private lateinit var tvLogCount: TextView
     private lateinit var tvRecordLast: TextView
@@ -83,6 +85,7 @@ class MainActivity : Activity() {
     private var lastUploadRequestAt = 0L
     private var timeReceiverRegistered = false
     private var uploading = false
+    private var suppressRegToggle = false
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -150,6 +153,27 @@ class MainActivity : Activity() {
             AppLog.log(this, "TEST_MODE", if (checked) "on" else "off")
             toast(if (checked) "测试模式已开启" else "测试模式已关闭")
         }
+        swRegression = findViewById(R.id.swRegression)
+        tvRegressionStatus = findViewById(R.id.tvRegressionStatus)
+        swRegression.isChecked = prefs.regressionEnabled
+        swRegression.setOnCheckedChangeListener { _, checked ->
+            if (suppressRegToggle) return@setOnCheckedChangeListener
+            if (checked && !isRegressionConfigured()) {
+                suppressRegToggle = true
+                swRegression.isChecked = false
+                suppressRegToggle = false
+                toast("请先完成截图标定与密码设置")
+                startActivity(Intent(this, RegressionSetupActivity::class.java))
+            } else {
+                prefs.regressionEnabled = checked
+                AppLog.log(this, "REG_CONFIG", if (checked) "enabled" else "disabled")
+                toast(if (checked) "回归采集模式已开启" else "回归采集模式已关闭")
+                refreshRegressionStatus()
+            }
+        }
+        findViewById<View>(R.id.rowRegression).setOnClickListener {
+            startActivity(Intent(this, RegressionSetupActivity::class.java))
+        }
         findViewById<Button>(R.id.btnUploadData).setOnClickListener { uploadData() }
 
         findViewById<View>(R.id.rowOverlay).setOnClickListener { openOverlaySettings() }
@@ -167,6 +191,7 @@ class MainActivity : Activity() {
 
         loadPrefs()
         refreshTestRecords()
+        refreshRegressionStatus()
         requestNotificationPermissionIfNeeded()
         requestLocationPermissionIfNeeded()
 
@@ -195,6 +220,7 @@ class MainActivity : Activity() {
         // 悬浮窗里改过时间 / 延时，回到 App 时要保持一致
         loadPrefs()
         refreshTestRecords()
+        refreshRegressionStatus()
         AppLog.logPermissionStateIfChanged(this)
         GpsCache.capture(this)
         if (SystemClock.elapsedRealtime() - lastUploadRequestAt > 5_000L) {
@@ -395,6 +421,16 @@ class MainActivity : Activity() {
             tvRecordLast.text = "暂无记录"
             return
         }
+        if (r.source == "regression") {
+            val netParts = listOfNotNull(
+                NetworkInfo.label(r.networkType, r.networkName),
+                r.networkSpeed
+            )
+            val net = if (netParts.isEmpty()) "" else " · " + netParts.joinToString(" · ")
+            tvRecordLast.text = "回归 ${r.groupId ?: "-"} · 第 ${r.round ?: "-"} 轮\n" +
+                "目标 ${r.target} · 提前 ${r.delayMs}ms · 图5 ${r.displayTime ?: "-"}$net · ${if (r.success) "√" else "x"}"
+            return
+        }
         val temp = r.tempC?.let { String.format(Locale.US, "%.1f℃", it) } ?: "温度未知"
         val netParts = listOfNotNull(
             NetworkInfo.label(r.networkType, r.networkName),
@@ -573,7 +609,56 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun isRegressionConfigured(): Boolean {
+        return prefs.regPassword.length == 6
+    }
+
+    private fun refreshRegressionStatus() {
+        if (!::tvRegressionStatus.isInitialized) return
+        val pwdOk = prefs.regPassword.length == 6
+        if (pwdOk) RegressionCalibration.load(this, prefs)
+        tvRegressionStatus.text = if (pwdOk) {
+            "已就绪 · ${prefs.regStartDelayMs}ms 起，步进 ${prefs.regStepMs}ms"
+        } else {
+            "未配置"
+        }
+        if (::swRegression.isInitialized && swRegression.isChecked != prefs.regressionEnabled) {
+            suppressRegToggle = true
+            swRegression.isChecked = prefs.regressionEnabled
+            suppressRegToggle = false
+        }
+    }
+
     private fun saveAndStart() {
+        if (prefs.regressionEnabled) {
+            if (!isRegressionConfigured()) {
+                toast("回归校准未完成，请先配置截图与密码")
+                return
+            }
+            if (!Settings.canDrawOverlays(this)) {
+                toast("请先授予悬浮窗权限")
+                return
+            }
+            if (!isAccessibilityEnabled()) {
+                toast("请先开启更漏的无障碍服务")
+                return
+            }
+            if (ClickAccessibilityService.instance == null) {
+                refreshStatus()
+                toast("无障碍未连接，请把更漏的无障碍关掉再打开，再点【重试】")
+                return
+            }
+            if (!clockSync.calibrated) {
+                calibrate(true)
+                toast("请等待北京时间校准完成后再点开启")
+                return
+            }
+            HudService.start(this, HudService.ACTION_START)
+            AppLog.log(this, "START", "regression mode")
+            toast("已启动回归悬浮窗，请切到微信聊天页")
+            moveTaskToBack(true)
+            return
+        }
         val delay = etDelay.text.toString().trim().toLongOrNull()
         if (delay == null || delay < 0L) {
             toast("综合延时请填不小于 0 的毫秒数")

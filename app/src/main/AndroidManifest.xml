@@ -39,6 +39,16 @@
             android:exported="false"
             android:label="@string/app_name" />
 
+        <activity
+            android:name=".RegressionSetupActivity"
+            android:exported="false"
+            android:label="@string/app_name" />
+
+        <activity
+            android:name=".FullscreenCalibrationActivity"
+            android:exported="false"
+            android:label="@string/app_name" />
+
         <service
             android:name=".ClickAccessibilityService"
             android:exported="true"
